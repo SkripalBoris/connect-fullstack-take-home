@@ -1,0 +1,66 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fetchTransactions } from './transactions';
+
+const okResponse = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as Response;
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('fetchTransactions', () => {
+  it('calls the supplier transactions endpoint', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchTransactions({ supplierId: 1001 });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?', { signal: undefined });
+  });
+
+  it('includes the type filter as a query parameter', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchTransactions({ supplierId: 1001, type: 'PAYIN' });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?type=PAYIN', { signal: undefined });
+  });
+
+  it('combines type and toDate filters', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchTransactions({ supplierId: 1001, type: 'PAYOUT', toDate: '2026-12-31' });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?type=PAYOUT&toDate=2026-12-31', {
+      signal: undefined,
+    });
+  });
+
+  it('passes the abort signal through to fetch', async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchTransactions({ supplierId: 1001, toDate: '2026-12-31', signal: controller.signal });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?toDate=2026-12-31', {
+      signal: controller.signal,
+    });
+  });
+
+  it('returns the parsed response body', async () => {
+    const body = { transactions: [{ id: 'tx-1', type: 'ORDER' }] };
+    const fetchMock = vi.fn().mockResolvedValue(okResponse(body));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchTransactions({ supplierId: 1001 })).resolves.toEqual(body);
+  });
+
+  it('throws on a non-OK response', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 500 } as Response);
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchTransactions({ supplierId: 1001 })).rejects.toThrow('Failed to fetch transactions: 500');
+  });
+});
