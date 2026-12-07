@@ -14,6 +14,7 @@ function makeTransaction(overrides: Partial<TransactionEntry> = {}): Transaction
     feeAmount: 0,
     status: 'COMPLETED',
     fulfilmentDate: '2026-12-06',
+    closingBalance: 0,
     ...overrides,
   };
 }

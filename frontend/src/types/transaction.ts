@@ -20,12 +20,17 @@ export type TransactionEntry = {
   feeAmount: number;
   status: TransactionStatus;
   paymentMethod?: string;
-  fulfilmentDate: string;
+  fulfilmentDate: string | null;
   newCustomer?: boolean;
+  closingBalance: number;
 };
 
 export type TransactionListResponse = {
   transactions: TransactionEntry[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
 };
 
 export type TransactionFilter = 'all' | 'sales' | 'balance_payments' | 'payouts' | 'other';

@@ -14,7 +14,7 @@ describe('fetchTransactions', () => {
 
     await fetchTransactions({ supplierId: 1001 });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?', { signal: undefined });
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?page=0', { signal: undefined });
   });
 
   it('includes the type filter as a query parameter', async () => {
@@ -23,7 +23,7 @@ describe('fetchTransactions', () => {
 
     await fetchTransactions({ supplierId: 1001, type: 'PAYIN' });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?type=PAYIN', { signal: undefined });
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?type=PAYIN&page=0', { signal: undefined });
   });
 
   it('combines type and toDate filters', async () => {
@@ -32,7 +32,7 @@ describe('fetchTransactions', () => {
 
     await fetchTransactions({ supplierId: 1001, type: 'PAYOUT', toDate: '2026-12-31' });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?type=PAYOUT&toDate=2026-12-31', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?type=PAYOUT&toDate=2026-12-31&page=0', {
       signal: undefined,
     });
   });
@@ -44,7 +44,7 @@ describe('fetchTransactions', () => {
 
     await fetchTransactions({ supplierId: 1001, toDate: '2026-12-31', signal: controller.signal });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?toDate=2026-12-31', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?toDate=2026-12-31&page=0', {
       signal: controller.signal,
     });
   });

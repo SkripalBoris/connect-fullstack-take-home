@@ -23,10 +23,10 @@ import com.challenge.transactions.dto.WebhookEventDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * Controller contract tests on current behaviour: GET list (JSON shape, filters,
- * inclusive dates, ordering) and POST webhook (201). Invalid date / enum values
- * currently resolve to a 400 (default Spring MVC handling, no {@code @ControllerAdvice});
- * asserted as observed, not as a frozen contract.
+ * Controller contract tests: GET list (JSON shape, filters, inclusive dates, ordering,
+ * pagination metadata, {@code page >= 0} validation) and POST webhook (201).
+ * Invalid date / enum values currently resolve to a 400 (default Spring MVC handling, no
+ * {@code @ControllerAdvice}); asserted as observed, not as a frozen contract.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
@@ -45,10 +45,14 @@ class TransactionControllerTest {
     private static final LocalDate TODAY = LocalDate.now();
 
     @Test
-    void getTransactions_returnsAllOrdered() throws Exception {
+    void getTransactions_page0ReturnsFirstTenOf32WithMetadata() throws Exception {
         mockMvc.perform(get("/api/suppliers/1001/transactions"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.transactions", hasSize(32)))
+                .andExpect(jsonPath("$.transactions", hasSize(10)))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalElements").value(32))
+                .andExpect(jsonPath("$.totalPages").value(4))
                 .andExpect(jsonPath("$.transactions[0].id")
                         .value("a1b2c3d4-0001-4000-8000-000000000032"))
                 .andExpect(jsonPath("$.transactions[0].type").value("ORDER"))
@@ -57,20 +61,71 @@ class TransactionControllerTest {
     }
 
     @Test
-    void getTransactions_filters() throws Exception {
+    void getTransactions_pageBoundaryAndLastPage() throws Exception {
+        mockMvc.perform(get("/api/suppliers/1001/transactions").param("page", "0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions", hasSize(10)))
+                .andExpect(jsonPath("$.totalElements").value(32))
+                .andExpect(jsonPath("$.totalPages").value(4));
+
+        mockMvc.perform(get("/api/suppliers/1001/transactions").param("page", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions", hasSize(10)))
+                .andExpect(jsonPath("$.totalElements").value(32));
+
+        mockMvc.perform(get("/api/suppliers/1001/transactions").param("page", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions", hasSize(2)))
+                .andExpect(jsonPath("$.transactions[0].id")
+                        .value("a1b2c3d4-0001-4000-8000-000000000002"))
+                .andExpect(jsonPath("$.transactions[1].id")
+                        .value("a1b2c3d4-0001-4000-8000-000000000001"));
+
+        // Beyond the last page: empty, totals still reported.
+        mockMvc.perform(get("/api/suppliers/1001/transactions").param("page", "4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions", hasSize(0)))
+                .andExpect(jsonPath("$.totalElements").value(32))
+                .andExpect(jsonPath("$.totalPages").value(4));
+    }
+
+    @Test
+    void getTransactions_pageBelowZeroReturns400() throws Exception {
+        mockMvc.perform(get("/api/suppliers/1001/transactions").param("page", "-1"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getTransactions_filtersComposeWithPagination() throws Exception {
         mockMvc.perform(get("/api/suppliers/1001/transactions").param("type", "ORDER"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.transactions", hasSize(26)));
+                .andExpect(jsonPath("$.transactions", hasSize(10)))
+                .andExpect(jsonPath("$.totalElements").value(26))
+                .andExpect(jsonPath("$.totalPages").value(3));
 
         mockMvc.perform(get("/api/suppliers/1001/transactions").param("status", "COMPLETED"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.transactions", hasSize(26)));
+                .andExpect(jsonPath("$.totalElements").value(26));
 
         mockMvc.perform(get("/api/suppliers/1001/transactions")
                 .param("fromDate", TODAY.minusDays(16).toString())
                 .param("toDate", TODAY.minusDays(16).toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.transactions", hasSize(2)));
+                .andExpect(jsonPath("$.transactions", hasSize(2)))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    @Test
+    void getTransactions_filtersResetContract() throws Exception {
+        // A filter narrows totalElements; removing it returns the full set.
+        mockMvc.perform(get("/api/suppliers/1001/transactions").param("type", "PAYIN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        mockMvc.perform(get("/api/suppliers/1001/transactions"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(32));
     }
 
     @Test
@@ -83,6 +138,16 @@ class TransactionControllerTest {
     void getTransactions_invalidEnumReturns400() throws Exception {
         mockMvc.perform(get("/api/suppliers/1001/transactions").param("type", "BOGUS"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getTransactions_closingBalancePresent() throws Exception {
+        mockMvc.perform(get("/api/suppliers/1001/transactions"))
+                .andExpect(status().isOk())
+                // Newest transaction carries the server-side period closing balance.
+                .andExpect(jsonPath("$.transactions[0].closingBalance").value("395.75"))
+                .andExpect(jsonPath("$.transactions[0].id")
+                        .value("a1b2c3d4-0001-4000-8000-000000000032"));
     }
 
     @Test

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { TransactionEntry } from '../../types/transaction';
-import { groupTransactionsByDate, computeClosingBalances, formatCurrency, formatDate } from '../BalanceOverview/balanceUtils';
+import { groupTransactionsByDate, getClosingBalancesByDate, formatCurrency, formatDate } from '../BalanceOverview/balanceUtils';
 import { TransactionCard } from '../TransactionCard/TransactionCard';
 import styles from './TransactionsList.module.css';
 
@@ -19,7 +19,7 @@ export function TransactionsList({
   );
 
   const closingBalances = useMemo(
-    () => computeClosingBalances(grouped),
+    () => getClosingBalancesByDate(grouped),
     [grouped],
   );
 

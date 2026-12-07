@@ -10,12 +10,12 @@ const okResponse = (body: unknown) => ({ ok: true, status: 200, json: async () =
 
 let queryClient: QueryClient;
 
-function renderTransactionsHook(supplierId: number, filter: TransactionFilter) {
+function renderTransactionsHook(supplierId: number, filter: TransactionFilter, page = 0) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientWrapper client={queryClient}>{children}</QueryClientWrapper>
   );
 
-  return renderHook(() => useTransactions(supplierId, filter), { wrapper });
+  return renderHook(() => useTransactions(supplierId, filter, page), { wrapper });
 }
 
 beforeEach(() => {
@@ -34,7 +34,7 @@ describe('useTransactions', () => {
     const { result } = renderTransactionsHook(1001, 'all');
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    const query = queryClient.getQueryCache().find({ queryKey: ['transactions', 1001, 'all'] });
+    const query = queryClient.getQueryCache().find({ queryKey: ['transactions', 1001, 'all', 0] });
 
     expect(query).toBeDefined();
     expect(query?.state.data).toEqual({ transactions: [] });
@@ -50,7 +50,7 @@ describe('useTransactions', () => {
     window.dispatchEvent(new Event('visibilitychange'));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
-    const query = queryClient.getQueryCache().find({ queryKey: ['transactions', 1001, 'all'] });
+    const query = queryClient.getQueryCache().find({ queryKey: ['transactions', 1001, 'all', 0] });
 
     expect(query?.options).toMatchObject({ refetchOnWindowFocus: false });
   });
@@ -63,7 +63,7 @@ describe('useTransactions', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     const [url, init] = fetchMock.mock.calls[0] ?? [];
-    expect(url).toBe('/api/suppliers/1001/transactions?type=PAYIN');
+    expect(url).toBe('/api/suppliers/1001/transactions?type=PAYIN&page=0');
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -75,6 +75,6 @@ describe('useTransactions', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     const [url] = fetchMock.mock.calls[0] ?? [];
-    expect(url).toBe('/api/suppliers/1001/transactions?type=PAYOUT');
+    expect(url).toBe('/api/suppliers/1001/transactions?type=PAYOUT&page=0');
   });
 });
