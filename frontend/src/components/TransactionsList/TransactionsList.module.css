@@ -4,6 +4,13 @@
   gap: var(--spacing-md);
 }
 
+.empty {
+  padding: var(--spacing-xl);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
 .dateGroup {
   background: var(--color-surface);
   border-radius: var(--radius-md);
@@ -17,6 +24,7 @@
   align-items: center;
   background: var(--color-bg);
   border-bottom: 1px solid var(--color-border);
+  padding: var(--spacing-sm);
 }
 
 .dateLabel {
@@ -33,9 +41,27 @@
   color: var(--color-text-primary);
 }
 
+.dateTotalLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-right: var(--spacing-xs);
+}
+
 .cards {
   display: flex;
   flex-direction: column;
+  list-style: none;
+}
+
+.cards > li {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cards > li:last-child {
+  border-bottom: none;
 }
 
 

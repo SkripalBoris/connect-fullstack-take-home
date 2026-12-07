@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { TransactionDetails } from './TransactionDetails';
 import type { TransactionEntry } from '../../types/transaction';
@@ -38,5 +40,64 @@ describe('TransactionDetails', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onClose when the close button is activated', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(<TransactionDetails transaction={makeTransaction()} onClose={onClose} />);
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('exposes dialog semantics labelled by the level-2 title', () => {
+    render(<TransactionDetails transaction={makeTransaction()} onClose={() => {}} />);
+
+    const dialog = screen.getByRole('dialog', { name: 'Transaction Details' });
+    const heading = screen.getByRole('heading', { level: 2, name: 'Transaction Details' });
+
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.getAttribute('aria-labelledby')).toBe(heading.id);
+    expect(heading.id).toBeTruthy();
+  });
+
+  it('moves focus into the dialog, traps Tab, and restores focus on close', async () => {
+    const user = userEvent.setup();
+
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Open details</button>
+          {open && (
+            <TransactionDetails
+              transaction={makeTransaction()}
+              onClose={() => setOpen(false)}
+            />
+          )}
+        </>
+      );
+    }
+
+    render(<Harness />);
+
+    const openButton = screen.getByRole('button', { name: 'Open details' });
+    await user.click(openButton);
+
+    const closeButton = screen.getByRole('button', { name: 'Close' });
+    expect(document.activeElement).toBe(closeButton);
+
+    await user.tab();
+    expect(document.activeElement).toBe(closeButton);
+
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(closeButton);
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(openButton);
   });
 });

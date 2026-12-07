@@ -69,4 +69,78 @@ describe('TransactionsList', () => {
     expect(screen.getByText('Today')).toBeTruthy();
     expect(screen.getByText('Unknown date')).toBeTruthy();
   });
+
+  it('renders an empty state when there are no transactions', () => {
+    render(<TransactionsList transactions={[]} onTransactionClick={() => {}} />);
+
+    expect(screen.getByText('No transactions found.')).toBeTruthy();
+  });
+
+  it('places the Unknown date bucket after known dates', () => {
+    vi.setSystemTime(new Date('2026-12-06T12:00:00'));
+
+    render(
+      <TransactionsList
+        transactions={[
+          makeTransaction({ id: 'tx-unknown', fulfilmentDate: null }),
+          makeTransaction({ id: 'tx-known', fulfilmentDate: '2026-12-06' }),
+        ]}
+        onTransactionClick={() => {}}
+      />,
+    );
+
+    const labels = screen
+      .getAllByText(/^(Today|Unknown date)$/)
+      .map((element) => element.textContent);
+
+    expect(labels).toEqual(['Today', 'Unknown date']);
+  });
+
+  it('renders each date group as a level-2 heading wrapping a machine-readable <time>', () => {
+    vi.setSystemTime(new Date('2026-12-06T12:00:00'));
+    render(
+      <TransactionsList
+        transactions={[makeTransaction({ id: 'tx-1', fulfilmentDate: '2026-12-06' })]}
+        onTransactionClick={() => {}}
+      />,
+    );
+
+    const heading = screen.getByRole('heading', { level: 2 });
+    const time = screen.getByText('Today') as HTMLTimeElement;
+
+    expect(heading.contains(time)).toBe(true);
+    expect(time.tagName).toBe('TIME');
+    expect(time.getAttribute('datetime')).toBe('2026-12-06');
+  });
+
+  it('does not emit a <time> element for the Unknown date bucket', () => {
+    render(
+      <TransactionsList
+        transactions={[makeTransaction({ id: 'tx-1', fulfilmentDate: null })]}
+        onTransactionClick={() => {}}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Unknown date' })).toBeTruthy();
+    expect(document.querySelector('time')).toBeNull();
+  });
+
+  it('renders the transaction cards as a ul of li items', () => {
+    render(
+      <TransactionsList
+        transactions={[
+          makeTransaction({ id: 'tx-1' }),
+          makeTransaction({ id: 'tx-2', description: 'Second' }),
+        ]}
+        onTransactionClick={() => {}}
+      />,
+    );
+
+    const list = screen.getByRole('list');
+    expect(list.tagName).toBe('UL');
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items.every((item) => item.tagName === 'LI')).toBe(true);
+    expect(items.every((item) => item.querySelector('button'))).toBe(true);
+  });
 });

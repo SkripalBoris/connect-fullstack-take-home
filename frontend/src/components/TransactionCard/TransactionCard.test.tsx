@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { TransactionCard } from './TransactionCard';
 import type { TransactionEntry } from '../../types/transaction';
@@ -49,5 +50,24 @@ describe('TransactionCard', () => {
 
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onClick).toHaveBeenCalledWith(transaction);
+  });
+
+  it('is a native button that can be activated with the keyboard', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+
+    render(<TransactionCard transaction={makeTransaction()} onClick={onClick} />);
+
+    await user.tab();
+    expect(screen.getByRole('button')).toBe(document.activeElement);
+
+    await user.keyboard('{Enter}');
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the decorative icon from assistive technology', () => {
+    render(<TransactionCard transaction={makeTransaction()} onClick={() => {}} />);
+
+    expect(screen.getByText('\uD83D\uDC87').getAttribute('aria-hidden')).toBe('true');
   });
 });

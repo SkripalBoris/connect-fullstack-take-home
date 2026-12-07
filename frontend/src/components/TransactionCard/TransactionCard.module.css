@@ -1,16 +1,28 @@
+/* Dividers moved to the wrapping <li> (TransactionsList) so the last card in a
+   group keeps its correct appearance now that every card sits in its own li. */
 .card {
   display: flex;
   align-items: center;
   background: var(--color-surface);
   border: none;
-  border-bottom: 1px solid var(--color-border);
   width: 100%;
   text-align: left;
   font-family: var(--font-family);
+  font-size: inherit;
+  color: inherit;
+  padding: var(--spacing-sm);
+  cursor: pointer;
+  min-height: 48px;
 }
 
-.card:last-child {
-  border-bottom: none;
+.card:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: var(--spacing-xs);
+}
+
+.card:focus-visible .icon {
+  outline: 2px solid var(--color-accent);
+  outline-offset: var(--spacing-xs);
 }
 
 .icon {
@@ -31,12 +43,14 @@
 }
 
 .label {
+  display: block;
   font-size: 14px;
   font-weight: 500;
   color: var(--color-text-primary);
 }
 
 .detail {
+  display: block;
   font-size: 13px;
   color: var(--color-text-secondary);
   white-space: nowrap;

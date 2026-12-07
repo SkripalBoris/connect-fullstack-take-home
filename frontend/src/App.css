@@ -3,17 +3,17 @@
   --color-surface: #ffffff;
   --color-text-primary: #1a1a1a;
   --color-text-secondary: #666666;
-  --color-text-muted: #999999;
-  --color-border: #e0e0e0;
-  --color-accent: #4a90d9;
-  --color-accent-hover: #3a7bc8;
+  --color-text-muted: #656565;
+  --color-border: #6b6b6b;
+  --color-accent: #2f6fb0;
+  --color-accent-hover: #265d94;
   --color-positive: #2e7d32;
   --color-negative: #c62828;
   --color-warning: #f57f17;
   --color-badge-completed: #e8f5e9;
   --color-badge-completed-text: #2e7d32;
   --color-badge-cancelled: #fff3e0;
-  --color-badge-cancelled-text: #e65100;
+  --color-badge-cancelled-text: #b34700;
   --color-badge-failed: #ffebee;
   --color-badge-failed-text: #c62828;
   --color-badge-paid: #e3f2fd;
@@ -35,6 +35,7 @@
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light dark;
 }
 
 *,
@@ -56,4 +57,51 @@ body {
 .app {
   max-width: 800px;
   margin: 0 auto;
+}
+
+@media (max-width: 420px) {
+  .app {
+    padding: var(--spacing-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --color-bg: Canvas;
+    --color-surface: Canvas;
+    --color-text-primary: CanvasText;
+    --color-text-secondary: GrayText;
+    --color-text-muted: GrayText;
+    --color-border: GrayText;
+    --color-accent: Highlight;
+    --color-accent-hover: HighlightText;
+  }
+  body {
+    -webkit-high-contrast: active;
+    high-contrast: active;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #121212;
+    --color-surface: #1e1e1e;
+    --color-text-primary: #e0e0e0;
+    --color-text-secondary: #a0a0a0;
+    --color-text-muted: #8a8a8a;
+    --color-border: #8a8a8a;
+    --color-negative: #ef5350;
+    --color-accent: #bb86fc;
+    --color-accent-hover: #a479fc;
+  }
 }
