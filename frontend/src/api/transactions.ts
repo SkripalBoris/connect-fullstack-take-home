@@ -1,6 +1,7 @@
 import type {
   TransactionListResponse,
   TransactionResultCount,
+  TransactionCustomerType,
   TransactionStatus,
   TransactionType,
 } from '../types/transaction';
@@ -14,6 +15,8 @@ type FetchTransactionsParams = {
   supplierId: number;
   type?: TransactionType;
   status?: TransactionStatus;
+  statuses?: TransactionStatus[];
+  customerTypes?: TransactionCustomerType[];
   fromDate?: string;
   toDate?: string;
   page?: number;
@@ -25,6 +28,8 @@ export async function fetchTransactions({
   supplierId,
   type,
   status,
+  statuses,
+  customerTypes,
   fromDate,
   toDate,
   page = 0,
@@ -35,6 +40,8 @@ export async function fetchTransactions({
 
   if (type) params.set('type', type);
   if (status) params.set('status', status);
+  statuses?.forEach((selectedStatus) => params.append('status', selectedStatus));
+  customerTypes?.forEach((customerType) => params.append('customerType', customerType));
   if (fromDate) params.set('fromDate', fromDate);
   if (toDate) params.set('toDate', toDate);
   params.set('page', String(page));

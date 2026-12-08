@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TransactionEntry, TransactionFilter, TransactionResultCount } from '../../types/transaction';
+import {
+  type TransactionEntry,
+  type TransactionFilter,
+  type TransactionFilters,
+  type TransactionResultCount,
+} from '../../types/transaction';
 import { useTransactions } from '../../hooks/useTransactions';
 import { TRANSACTIONS_PAGE_SIZE } from '../../api/transactions';
 import { FilterTabs } from '../FilterTabs/FilterTabs';
@@ -10,6 +15,7 @@ import { DateRangePicker } from '../DateRangePicker/DateRangePicker';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Pagination } from '../Pagination/Pagination';
 import { ResultCount } from '../ResultCount/ResultCount';
+import { TransactionFiltersDrawer } from '../TransactionFiltersDrawer/TransactionFiltersDrawer';
 import { useLiveMessage } from './hooks/useLiveMessage';
 import { EMPTY_DATE_RANGE } from '../../utils/dateRange';
 import type { DateRange } from 'react-day-picker';
@@ -24,6 +30,10 @@ const SKELETON_DELAY_MS = 500;
 export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   const [filter, setFilter] = useState<TransactionFilter>('all');
   const [dateRange, setDateRange] = useState<DateRange>(EMPTY_DATE_RANGE);
+  const [filters, setFilters] = useState<TransactionFilters>({
+    statuses: [],
+    customerTypes: [],
+  });
   const [page, setPage] = useState(0);
   const [resultCount, setResultCount] = useState<TransactionResultCount>(10);
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
@@ -37,6 +47,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     page,
     resultCount,
     dateRange,
+    filters,
   );
 
   // Never coerce missing data into an empty list: "no data" is not "no transactions".
@@ -92,6 +103,11 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
 
   const handleDateRangeChange = useCallback((nextDateRange: DateRange) => {
     setDateRange(nextDateRange);
+    setPage(0);
+  }, []);
+
+  const handleFiltersApply = useCallback((nextFilters: TransactionFilters) => {
+    setFilters(nextFilters);
     setPage(0);
   }, []);
 
@@ -156,7 +172,10 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
       <div className={styles.container}>
         <div className={styles.header}>
           <h1 className={styles.heading}>Balance Overview</h1>
-          <DateRangePicker value={dateRange} onChange={handleDateRangeChange} />
+          <div className={styles.headerActions}>
+            <DateRangePicker value={dateRange} onChange={handleDateRangeChange} />
+            <TransactionFiltersDrawer filters={filters} onApply={handleFiltersApply} />
+          </div>
         </div>
 
         <FilterTabs activeFilter={filter} onFilterChange={handleFilterChange} />

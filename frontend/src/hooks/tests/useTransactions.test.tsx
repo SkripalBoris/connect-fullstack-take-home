@@ -5,6 +5,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { useTransactions } from '../useTransactions';
 import { createQueryClient, QueryClientWrapper } from '../../test/test-utils';
 import type {
+  TransactionFilters,
   TransactionFilter,
   TransactionListResponse,
   TransactionResultCount,
@@ -29,12 +30,13 @@ function renderTransactionsHook(
   page = 0,
   resultCount: TransactionResultCount = 10,
   dateRange?: DateRange,
+  filters?: TransactionFilters,
 ) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientWrapper client={queryClient}>{children}</QueryClientWrapper>
   );
 
-  return renderHook(() => useTransactions(supplierId, filter, page, resultCount, dateRange), { wrapper });
+  return renderHook(() => useTransactions(supplierId, filter, page, resultCount, dateRange, filters), { wrapper });
 }
 
 beforeEach(() => {
@@ -99,6 +101,26 @@ describe('useTransactions', () => {
 
     const [url] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe('/api/suppliers/1001/transactions?type=PAYOUT&page=0&size=10');
+  });
+
+  it('keys and fetches each status/customer selection independently', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse(listResponse(8)));
+    vi.stubGlobal('fetch', fetchMock);
+    const filters: TransactionFilters = {
+      statuses: ['COMPLETED', 'FAILED'],
+      customerTypes: ['NEW'],
+    };
+
+    const { result } = renderTransactionsHook(1001, 'all', 0, 10, undefined, filters);
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(queryClient.getQueryCache().find({
+      queryKey: ['transactions', 1001, 'all', 0, 10, undefined, undefined, filters.statuses, filters.customerTypes],
+      exact: true,
+    })).toBeDefined();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      '/api/suppliers/1001/transactions?status=COMPLETED&status=FAILED&customerType=NEW&page=0&size=10',
+    );
   });
 
   it('includes the selected page size in the query key and request', async () => {

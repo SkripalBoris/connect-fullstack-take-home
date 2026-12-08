@@ -1,6 +1,7 @@
 package com.challenge.transactions.controller;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.challenge.transactions.domain.TransactionStatus;
 import com.challenge.transactions.domain.TransactionType;
+import com.challenge.transactions.domain.CustomerType;
 import com.challenge.transactions.dto.TransactionListResponse;
 import com.challenge.transactions.service.TransactionService;
 
@@ -32,7 +34,8 @@ public class TransactionController {
     public ResponseEntity<TransactionListResponse> listTransactions(
             @PathVariable Long supplierId,
             @RequestParam(required = false) TransactionType type,
-            @RequestParam(required = false) TransactionStatus status,
+            @RequestParam(name = "status", required = false) List<TransactionStatus> statuses,
+            @RequestParam(name = "customerType", required = false) List<CustomerType> customerTypes,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @RequestParam(defaultValue = "0") int page,
@@ -46,7 +49,7 @@ public class TransactionController {
         // via GlobalExceptionHandler. Page metadata (`size`, `totalElements`, `totalPages`)
         // reflects the selected result count.
         TransactionListResponse response = transactionService.listTransactions(
-                supplierId, type, status, fromDate, toDate, page, resolvedSize);
+            supplierId, type, statuses, customerTypes, fromDate, toDate, page, resolvedSize);
 
         return ResponseEntity.ok(response);
     }

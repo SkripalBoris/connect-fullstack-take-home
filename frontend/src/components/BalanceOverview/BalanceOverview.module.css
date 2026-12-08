@@ -21,6 +21,14 @@
   margin-bottom: var(--spacing-none);
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
 .results {
   flex: 1;
   min-height: 0;
@@ -124,6 +132,12 @@
   .header {
     flex-direction: column;
     gap: var(--spacing-sm);
+  }
+
+  .headerActions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
   }
 
   .paginationRow {

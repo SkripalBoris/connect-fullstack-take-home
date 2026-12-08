@@ -85,15 +85,15 @@ describe('BalanceOverview', () => {
     render(<BalanceOverview supplierId={1001} />);
 
     await user.click(getButtonByName('Next page'));
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1, 10, expect.any(Object));
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1, 10, expect.any(Object), expect.any(Object));
 
     await user.selectOptions(screen.getByLabelText('Number of results'), '20');
 
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 0, 20, expect.any(Object));
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 0, 20, expect.any(Object), expect.any(Object));
 
     await user.selectOptions(screen.getByLabelText('Number of results'), 'all');
 
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 0, 'all', expect.any(Object));
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 0, 'all', expect.any(Object), expect.any(Object));
   });
   it('renders no pagination controls when all transactions fit on a single page', () => {
     useTransactionsState = { data: okResponse({ totalElements: 5, totalPages: 1 }) };
@@ -119,7 +119,7 @@ describe('BalanceOverview', () => {
     expect(getButtonByName('Go to page 1')).toBeTruthy();
     expect(getButtonByName('Go to page 2')).toBeTruthy();
     expect(getButtonByName('Go to page 3')).toBeTruthy();
-    expect(mockedUseTransactions).toHaveBeenCalledWith(1001, 'all', 0, 10, expect.any(Object));
+    expect(mockedUseTransactions).toHaveBeenCalledWith(1001, 'all', 0, 10, expect.any(Object), expect.any(Object));
   });
 
   it('windows large page counts while keeping the first and last page reachable', () => {
@@ -178,7 +178,7 @@ describe('BalanceOverview', () => {
 
     await user.click(getButtonByName('Next page'));
 
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1, 10, expect.any(Object));
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1, 10, expect.any(Object), expect.any(Object));
     expect(getButtonByName('Go to page 2').getAttribute('aria-current')).toBe('page');
     expect(getButtonByName('Go to page 2').getAttribute('aria-disabled')).toBe('true');
     expect(getButtonByName('Go to page 2').disabled).toBe(false);
@@ -186,7 +186,7 @@ describe('BalanceOverview', () => {
 
     await user.click(getButtonByName('Previous page'));
 
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 0, 10, expect.any(Object));
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 0, 10, expect.any(Object), expect.any(Object));
     expect(getButtonByName('Go to page 1').getAttribute('aria-current')).toBe('page');
     expect(getButtonByName('Go to page 1').getAttribute('aria-disabled')).toBe('true');
     expect(getButtonByName('Go to page 1').disabled).toBe(false);
@@ -209,7 +209,7 @@ describe('BalanceOverview', () => {
     await user.click(nextButton);
     await user.click(getButtonByName('Next page'));
 
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 2, 10, expect.any(Object));
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 2, 10, expect.any(Object), expect.any(Object));
     expect(getButtonByName('Next page').disabled).toBe(true);
     expect(getButtonByName('Previous page').disabled).toBe(false);
   });
@@ -261,11 +261,38 @@ describe('BalanceOverview', () => {
     render(<BalanceOverview supplierId={1001} />);
 
     await user.click(getButtonByName('Next page'));
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1, 10, expect.any(Object));
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1, 10, expect.any(Object), expect.any(Object));
 
     await user.click(screen.getByText('Payouts'));
 
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'payouts', 0, 10, expect.any(Object));
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'payouts', 0, 10, expect.any(Object), expect.any(Object));
+  });
+
+  it('applies drawer selections and resets pagination to the first page', async () => {
+    const user = userEvent.setup();
+    useTransactionsState = {
+      data: okResponse({ totalElements: 25, totalPages: 3 }),
+    };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    await user.click(getButtonByName('Next page'));
+    await user.click(getButtonByName('Filters'));
+    await user.click(screen.getByRole('combobox', { name: 'Status' }));
+    await user.click(screen.getByRole('option', { name: 'Completed' }));
+    await user.click(getButtonByName('Apply filters'));
+
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(
+      1001,
+      'all',
+      0,
+      10,
+      expect.any(Object),
+      {
+        statuses: ['COMPLETED'],
+        customerTypes: [],
+      },
+    );
   });
 
   it('opens the transaction details for the selected transaction by id', async () => {

@@ -117,6 +117,31 @@ class TransactionControllerTest {
     }
 
     @Test
+    void getTransactions_acceptsMultipleStatusesAndCustomerTypesAndKeepsNonOrdersVisible() throws Exception {
+        mockMvc.perform(get("/api/suppliers/1001/transactions")
+                .param("status", "CANCELLED", "FAILED")
+                .param("customerType", "NEW")
+                .param("size", "all"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.transactions", hasSize(2)))
+                .andExpect(jsonPath("$.transactions[0].status").value("FAILED"))
+                .andExpect(jsonPath("$.transactions[0].type").value("PAYOUT"))
+                .andExpect(jsonPath("$.transactions[0].closingBalance").value("-72.25"))
+                .andExpect(jsonPath("$.transactions[1].status").value("CANCELLED"))
+                .andExpect(jsonPath("$.transactions[1].type").value("ORDER"))
+                .andExpect(jsonPath("$.transactions[1].closingBalance").value("-72.25"));
+
+        mockMvc.perform(get("/api/suppliers/1001/transactions")
+                .param("type", "ORDER")
+                .param("customerType", "CURRENT")
+                .param("size", "all"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(13))
+                .andExpect(jsonPath("$.transactions[0].newCustomer").value(false));
+    }
+
+    @Test
     void getTransactions_acceptsPartialDateRanges() throws Exception {
         mockMvc.perform(get("/api/suppliers/1001/transactions")
                 .param("fromDate", TODAY.minusDays(16).toString())
