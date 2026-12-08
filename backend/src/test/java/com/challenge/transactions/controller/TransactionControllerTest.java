@@ -120,8 +120,7 @@ class TransactionControllerTest {
     void getTransactions_acceptsMultipleStatusesAndCustomerTypesAndKeepsNonOrdersVisible() throws Exception {
         mockMvc.perform(get("/api/suppliers/1001/transactions")
                 .param("status", "CANCELLED", "FAILED")
-                .param("customerType", "NEW")
-                .param("size", "all"))
+                .param("customerType", "NEW"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.transactions", hasSize(2)))
@@ -134,8 +133,7 @@ class TransactionControllerTest {
 
         mockMvc.perform(get("/api/suppliers/1001/transactions")
                 .param("type", "ORDER")
-                .param("customerType", "CURRENT")
-                .param("size", "all"))
+                .param("customerType", "CURRENT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(13))
                 .andExpect(jsonPath("$.transactions[0].newCustomer").value(false));
@@ -144,23 +142,39 @@ class TransactionControllerTest {
     @Test
     void getTransactions_acceptsPartialDateRanges() throws Exception {
         mockMvc.perform(get("/api/suppliers/1001/transactions")
-                .param("fromDate", TODAY.minusDays(16).toString())
-                .param("size", "all"))
+                .param("fromDate", TODAY.minusDays(16).toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(20))
+                .andExpect(jsonPath("$.transactions", hasSize(10)))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalPages").value(2))
                 .andExpect(jsonPath("$.transactions[0].fulfilmentDate")
-                        .value(TODAY.minusDays(1).toString()))
-                .andExpect(jsonPath("$.transactions[19].fulfilmentDate")
+                        .value(TODAY.minusDays(1).toString()));
+
+        mockMvc.perform(get("/api/suppliers/1001/transactions")
+                .param("fromDate", TODAY.minusDays(16).toString())
+                .param("page", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions", hasSize(10)))
+                .andExpect(jsonPath("$.transactions[9].fulfilmentDate")
+                        .value(TODAY.minusDays(16).toString()));
+
+        mockMvc.perform(get("/api/suppliers/1001/transactions")
+                .param("toDate", TODAY.minusDays(16).toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(14))
+                .andExpect(jsonPath("$.transactions", hasSize(10)))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.transactions[0].fulfilmentDate")
                         .value(TODAY.minusDays(16).toString()));
 
         mockMvc.perform(get("/api/suppliers/1001/transactions")
                 .param("toDate", TODAY.minusDays(16).toString())
-                .param("size", "all"))
+                .param("page", "1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(14))
-                .andExpect(jsonPath("$.transactions[0].fulfilmentDate")
-                        .value(TODAY.minusDays(16).toString()))
-                .andExpect(jsonPath("$.transactions[13].fulfilmentDate")
+                .andExpect(jsonPath("$.transactions", hasSize(4)))
+                .andExpect(jsonPath("$.transactions[3].fulfilmentDate")
                         .value(TODAY.minusDays(28).toString()));
     }
 
@@ -213,109 +227,25 @@ class TransactionControllerTest {
     }
 
     @Test
-    void getTransactions_size10_default() throws Exception {
-        mockMvc.perform(get("/api/suppliers/1001/transactions"))
+    void getTransactions_ignoresLegacySizeRequestsAndKeepsTenRowCap() throws Exception {
+        mockMvc.perform(get("/api/suppliers/1001/transactions").param("size", "20"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.transactions", hasSize(10)))
-                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalElements").value(32))
+                .andExpect(jsonPath("$.totalPages").value(4));
+
+        mockMvc.perform(get("/api/suppliers/1001/transactions").param("size", "all"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions", hasSize(10)))
                 .andExpect(jsonPath("$.size").value(10))
                 .andExpect(jsonPath("$.totalElements").value(32))
                 .andExpect(jsonPath("$.totalPages").value(4));
     }
 
     @Test
-    void getTransactions_size20_page0First20_page1Remaining12() throws Exception {
-        mockMvc.perform(get("/api/suppliers/1001/transactions").param("size", "20"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.transactions", hasSize(20)))
-                .andExpect(jsonPath("$.page").value(0))
-                .andExpect(jsonPath("$.size").value(20))
-                .andExpect(jsonPath("$.totalElements").value(32))
-                .andExpect(jsonPath("$.totalPages").value(2))
-                .andExpect(jsonPath("$.transactions[0].id")
-                        .value("a1b2c3d4-0001-4000-8000-000000000032"));
-
-        mockMvc.perform(get("/api/suppliers/1001/transactions")
-                .param("page", "1").param("size", "20"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.transactions", hasSize(12)))
-                .andExpect(jsonPath("$.page").value(1))
-                .andExpect(jsonPath("$.size").value(20))
-                .andExpect(jsonPath("$.totalElements").value(32))
-                .andExpect(jsonPath("$.totalPages").value(2))
-                .andExpect(jsonPath("$.transactions[0].id")
-                        .value("a1b2c3d4-0001-4000-8000-000000000012"));
-    }
-
-    @Test
-    void getTransactions_sizeAll_returnsAll32OnPage0() throws Exception {
-        mockMvc.perform(get("/api/suppliers/1001/transactions").param("size", "all"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.transactions", hasSize(32)))
-                .andExpect(jsonPath("$.page").value(0))
-                .andExpect(jsonPath("$.size").value(32))
-                .andExpect(jsonPath("$.totalElements").value(32))
-                .andExpect(jsonPath("$.totalPages").value(1))
-                .andExpect(jsonPath("$.transactions[0].id")
-                        .value("a1b2c3d4-0001-4000-8000-000000000032"))
-                .andExpect(jsonPath("$.transactions[0].closingBalance").value("395.75"))
-                .andExpect(jsonPath("$.transactions[31].id")
-                        .value("a1b2c3d4-0001-4000-8000-000000000001"));
-    }
-
-    @Test
-    void getTransactions_sizeAll_pageValidatedThenIgnored() throws Exception {
-        mockMvc.perform(get("/api/suppliers/1001/transactions")
-                .param("page", "1").param("size", "all"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.transactions", hasSize(32)))
-                .andExpect(jsonPath("$.page").value(0))
-                .andExpect(jsonPath("$.size").value(32))
-                .andExpect(jsonPath("$.totalElements").value(32))
-                .andExpect(jsonPath("$.totalPages").value(1));
-    }
-
-    @Test
-    void getTransactions_sizeAll_withFilters() throws Exception {
-        mockMvc.perform(get("/api/suppliers/1001/transactions")
-                .param("type", "ORDER").param("size", "all"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.transactions", hasSize(26)))
-                .andExpect(jsonPath("$.size").value(26))
-                .andExpect(jsonPath("$.totalElements").value(26))
-                .andExpect(jsonPath("$.totalPages").value(1));
-
-        mockMvc.perform(get("/api/suppliers/1001/transactions")
-                .param("fromDate", TODAY.minusDays(16).toString())
-                .param("toDate", TODAY.minusDays(16).toString())
-                .param("size", "all"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.transactions", hasSize(2)))
-                .andExpect(jsonPath("$.size").value(2))
-                .andExpect(jsonPath("$.totalElements").value(2))
-                .andExpect(jsonPath("$.totalPages").value(1));
-    }
-
-    @Test
-    void getTransactions_invalidSizeReturns400() throws Exception {
-        mockMvc.perform(get("/api/suppliers/1001/transactions").param("size", "All"))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/suppliers/1001/transactions").param("size", "1"))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/suppliers/1001/transactions").param("size", "11"))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/suppliers/1001/transactions").param("size", "100"))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/suppliers/1001/transactions").param("size", ""))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/suppliers/1001/transactions").param("size", "abc"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void getTransactions_pageBelowZeroReturns400WithSizeAll() throws Exception {
-        mockMvc.perform(get("/api/suppliers/1001/transactions")
-                .param("page", "-1").param("size", "all"))
+    void getTransactions_pageBelowZeroReturns400() throws Exception {
+        mockMvc.perform(get("/api/suppliers/1001/transactions").param("page", "-1"))
                 .andExpect(status().isBadRequest());
     }
 }

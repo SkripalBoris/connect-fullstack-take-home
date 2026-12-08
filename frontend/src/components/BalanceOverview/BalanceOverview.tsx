@@ -3,10 +3,8 @@ import {
   type TransactionEntry,
   type TransactionFilter,
   type TransactionFilters,
-  type TransactionResultCount,
 } from '../../types/transaction';
 import { useTransactions } from '../../hooks/useTransactions';
-import { TRANSACTIONS_PAGE_SIZE } from '../../api/transactions';
 import { FilterTabs } from '../FilterTabs/FilterTabs';
 import { TransactionsList } from '../TransactionsList/TransactionsList';
 import { TransactionCardSkeleton } from '../TransactionCardSkeleton/TransactionCardSkeleton';
@@ -14,7 +12,6 @@ import { TransactionDetails } from '../TransactionDetails/TransactionDetails';
 import { DateRangePicker } from '../DateRangePicker/DateRangePicker';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Pagination } from '../Pagination/Pagination';
-import { ResultCount } from '../ResultCount/ResultCount';
 import { TransactionFiltersDrawer } from '../TransactionFiltersDrawer/TransactionFiltersDrawer';
 import { useLiveMessage } from './hooks/useLiveMessage';
 import { EMPTY_DATE_RANGE } from '../../utils/dateRange';
@@ -35,7 +32,6 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     customerTypes: [],
   });
   const [page, setPage] = useState(0);
-  const [resultCount, setResultCount] = useState<TransactionResultCount>(10);
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
   const [showSlowFetching, setShowSlowFetching] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -45,7 +41,6 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     supplierId,
     filter,
     page,
-    resultCount,
     dateRange,
     filters,
   );
@@ -96,11 +91,6 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     setPage(0);
   }, []);
 
-  const handleResultCountChange = useCallback((nextCount: TransactionResultCount) => {
-    setResultCount(nextCount);
-    setPage(0);
-  }, []);
-
   const handleDateRangeChange = useCallback((nextDateRange: DateRange) => {
     setDateRange(nextDateRange);
     setPage(0);
@@ -140,7 +130,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
 
   const totalPages = data ? data.totalPages : 0;
   const totalElements = data ? data.totalElements : 0;
-  const pageSize = data ? data.size : TRANSACTIONS_PAGE_SIZE;
+  const pageSize = data?.size ?? 0;
   const currentPage = data ? data.page : page;
   const visibleCount = transactions ? transactions.length : 0;
 
@@ -221,8 +211,8 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
           {liveMessage}
         </div>
 
-        <div className={styles.paginationRow}>
-          {data && data.totalPages > 1 && (
+        {data && data.totalPages > 1 && (
+          <div className={styles.paginationRow}>
             <Pagination
               page={page}
               totalPages={totalPages}
@@ -232,9 +222,8 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
               isPrevDisabled={isPrevDisabled}
               isNextDisabled={isNextDisabled}
             />
-          )}
-          <ResultCount value={resultCount} onChange={handleResultCountChange} />
-        </div>
+          </div>
+        )}
       </div>
 
       {selectedTransaction && (

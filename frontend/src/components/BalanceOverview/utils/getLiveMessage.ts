@@ -10,10 +10,7 @@ export type LiveMessageInput = {
   visibleCount: number;
 };
 
-/**
- * Screen-reader announcement for the current transactions state.
- * Messages are polite and announced atomically; see `useLiveMessage`.
- */
+/** Text for the polite, atomic screen-reader status announcement. */
 export function getLiveMessage({
   isLoading,
   isError,

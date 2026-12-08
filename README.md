@@ -52,17 +52,23 @@ GET /api/suppliers/{supplierId}/transactions
 
 Query parameters:
 
-| Parameter  | Type                                | Description                |
-|------------|-------------------------------------|----------------------------|
-| `type`     | `ORDER\|PAYIN\|PAYOUT\|OTHER`       | Filter by transaction type |
-| `status`   | `COMPLETED\|CANCELLED\|FAILED\|...` | Filter by status           |
-| `fromDate` | `YYYY-MM-DD`                        | Start date filter          |
-| `toDate`   | `YYYY-MM-DD`                        | End date filter            |
+| Parameter      | Type                                | Description                                      |
+|----------------|-------------------------------------|--------------------------------------------------|
+| `type`         | `ORDER\|PAYIN\|PAYOUT\|OTHER`       | Filter by transaction type                      |
+| `status`       | `COMPLETED\|CANCELLED\|FAILED\|...` | Repeat to select multiple statuses              |
+| `customerType` | `NEW\|CURRENT`                       | Repeat to select customer types for orders      |
+| `fromDate`     | `YYYY-MM-DD`                        | Inclusive start date filter                     |
+| `toDate`       | `YYYY-MM-DD`                        | Inclusive end date filter                       |
+| `page`         | Integer                             | Zero-based page; defaults to `0`                |
+
+Each response contains at most **10 transactions**. The response's `size` field reports the actual page size; use `page` to access the rest of the filtered results. Page size is fixed and is not a request parameter.
 
 Example:
 ```bash
 curl http://localhost:8080/api/suppliers/1001/transactions
 curl http://localhost:8080/api/suppliers/1001/transactions?type=ORDER
+curl 'http://localhost:8080/api/suppliers/1001/transactions?page=1'
+curl 'http://localhost:8080/api/suppliers/1001/transactions?status=COMPLETED&status=FAILED&customerType=NEW'
 ```
 
 ### Webhook (Upsert Transaction)

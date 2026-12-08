@@ -53,5 +53,3 @@ export type TransactionListResponse = {
 };
 
 export type TransactionFilter = 'all' | 'sales' | 'balance_payments' | 'payouts' | 'other';
-
-export type TransactionResultCount = 10 | 20 | 'all';

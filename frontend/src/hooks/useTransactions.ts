@@ -5,7 +5,6 @@ import type {
   TransactionFilter,
   TransactionFilters,
   TransactionListResponse,
-  TransactionResultCount,
   TransactionType,
 } from '../types/transaction';
 import { getRangeQueryParams } from '../utils/dateRange';
@@ -25,7 +24,6 @@ export function useTransactions(
   supplierId: number,
   filter: TransactionFilter,
   page: number,
-  resultCount: TransactionResultCount = 10,
   dateRange: DateRange = { from: undefined, to: undefined },
   filters?: TransactionFilters,
 ) {
@@ -36,7 +34,7 @@ export function useTransactions(
   const hasActiveFilters = Boolean(statuses?.length || customerTypes?.length);
   const queryClient = useQueryClient();
   const rootQueryKey = ['transactions', supplierId];
-  const baseQueryKey = [...rootQueryKey, filter, page, resultCount, fromDate, toDate];
+  const baseQueryKey = [...rootQueryKey, filter, page, fromDate, toDate];
   const queryKey = hasActiveFilters ? [...baseQueryKey, statuses, customerTypes] : baseQueryKey;
   // The total is independent of page and result count, so it is shared by
   // every page of a supplier/filter/date-range combination.
@@ -56,7 +54,6 @@ export function useTransactions(
         fromDate,
         toDate,
         page,
-        size: resultCount,
         signal,
       });
       const previousTotalElements = queryClient.getQueryData<number>(totalElementsQueryKey);

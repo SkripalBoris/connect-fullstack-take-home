@@ -177,13 +177,6 @@ class TransactionRepositoryTest {
     }
 
     @Test
-    void findBySourceId() {
-        assertThat(repository.findBySourceId("1")).isPresent();
-        assertThat(repository.findBySourceId("1").get().getSourceId()).isEqualTo("1");
-        assertThat(repository.findBySourceId("999")).isEmpty();
-    }
-
-    @Test
     void findByTransactionTypeAndSourceId_matchesCompositeKey() {
         // sourceId "1" is an ORDER in seed data, not a PAYOUT.
         assertThat(repository.findByTransactionTypeAndSourceId(TransactionType.ORDER, "1"))

@@ -4,15 +4,7 @@ import java.math.BigDecimal;
 
 import com.challenge.transactions.domain.Transaction;
 
-/**
- * A single transaction entry within a paginated list.
- *
- * <p>{@code closingBalance} is the server-side running balance after this transaction,
- * computed over the <b>full</b> filtered set in chronological order (not page-local). It is
- * the honest closing/running balance: pagination never recomputes it from a partial page,
- * so the frontend must not derive a "full-account closing balance" from {@code transactions}
- * alone.
- */
+/** {@code closingBalance} is computed over the full filtered result, not the current page. */
 public record TransactionEntryDto(
         String id,
         String type,

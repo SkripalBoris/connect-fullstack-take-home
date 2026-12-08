@@ -21,7 +21,7 @@ This index reflects the repository as of **2026-12-08**. The original implementa
 | 4 | [phase-4-fix-ui-ux-a11y.md](phase-4-fix-ui-ux-a11y.md) | Main UI/UX/accessibility implementation is in history (`a7ae418` and follow-up commits). |
 | 4 follow-up | [phase-4-user-feedback.md](phase-4-user-feedback.md) | Follow-up decisions and verification ideas; consult its current-state notes before treating any item as outstanding. |
 | 5 | [phase-5-cleanup-plan.md](phase-5-cleanup-plan.md) | Shared test factory and TransactionDetails split implemented; reviewer/QA verified with non-blocking follow-ups. |
-| 6 | [phase-6-result-count-selector.md](phase-6-result-count-selector.md) | Result-count selector and delayed pagination skeletons implemented; verification is recorded in the phase doc. |
+| 6 | [phase-6-result-count-selector.md](phase-6-result-count-selector.md) | Delayed pagination skeletons remain; the 10/20/all result-count selector was later removed to enforce the README's fixed ten-row response cap. |
 | 7 | [phase-7-refactor-frontend-structure-css.md](phase-7-refactor-frontend-structure-css.md) | Frontend structure/CSS refactor implemented (`336a877`). The phase doc captures its original plan and acceptance inventory. |
 | 8 | [phase-8-date-range-picker.md](phase-8-date-range-picker.md) | Date-range picker is implemented in the current ancestry (`3ce4bf6`). The phase document was written as a plan before implementation. |
 | 9 | [phase-9-multi-select-filters.md](phase-9-multi-select-filters.md) | Active work on `filters-feature`; status and customer-type filters are being added to both client and server. Changes are currently uncommitted. |
@@ -32,6 +32,7 @@ This index reflects the repository as of **2026-12-08**. The original implementa
 - Phase 9 adds a `react-select` multi-select drawer. Empty selections mean **All**; explicit selection of every option remains explicit. Customer filtering applies to orders while leaving non-order transactions visible.
 - The Filters trigger is beside the date picker, with a green active dot (no counter). `MultiSelectFilter` is shared; its style factory is in `frontend/src/components/MultiSelectFilter/consts.ts`.
 - Phase 9 has no database migration. It adds repeated `status` and `customerType` parameters and applies identical predicates to page results, counts, and closing-balance calculations.
+- Pagination uses a fixed backend-configured page size of 10. The frontend follows the response `size` metadata and uses page navigation to expose the full result set; no per-page selector or request-side `size` parameter remains.
 
 ## Verification Snapshot
 
