@@ -40,7 +40,7 @@ public class TransactionService {
         TransactionType type = TransactionType.valueOf(event.transactionType());
 
         Transaction transaction = repository
-                .findBySourceId(event.sourceId())
+                .findByTransactionTypeAndSourceId(type, event.sourceId())
                 .orElseGet(Transaction::new);
 
         transaction.setTransactionType(type);
