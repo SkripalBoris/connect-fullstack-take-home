@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TransactionEntry, TransactionFilter } from '../../types/transaction';
+import type { TransactionEntry, TransactionFilter, TransactionResultCount } from '../../types/transaction';
 import { useTransactions } from '../../hooks/useTransactions';
 import { TRANSACTIONS_PAGE_SIZE } from '../../api/transactions';
 import { FilterTabs } from '../FilterTabs/FilterTabs';
 import { TransactionsList } from '../TransactionsList/TransactionsList';
+import { TransactionCardSkeleton } from '../TransactionCard/TransactionCardSkeleton';
 import { TransactionDetails } from '../TransactionDetails/TransactionDetails';
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -16,6 +17,7 @@ type BalanceOverviewProps = {
 export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   const [filter, setFilter] = useState<TransactionFilter>('all');
   const [page, setPage] = useState(0);
+  const [resultCount, setResultCount] = useState<TransactionResultCount>(10);
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
@@ -24,6 +26,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     supplierId,
     filter,
     page,
+    resultCount,
   );
 
   // Never coerce missing data into an empty list: "no data" is not "no transactions".
@@ -47,6 +50,16 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     setFilter(nextFilter);
     setPage(0);
   }, []);
+
+  const handleResultCountChange = useCallback(
+    (event: React.ChangeEvent<HTMLSelectElement>) => {
+      const value = event.target.value;
+      const nextCount: TransactionResultCount = value === '20' ? 20 : value === 'all' ? 'all' : 10;
+      setResultCount(nextCount);
+      setPage(0);
+    },
+    [],
+  );
 
   const goToPage = useCallback((nextPage: number) => {
     pendingFocusRef.current = true;
@@ -124,6 +137,23 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
 
         <FilterTabs activeFilter={filter} onFilterChange={handleFilterChange} />
 
+        <div className={styles.resultCount}>
+          <label className={styles.resultCountLabel} htmlFor="transaction-result-count">
+            Number of results
+          </label>
+          <select
+            id="transaction-result-count"
+            className={styles.resultCountSelect}
+            value={String(resultCount)}
+            onChange={handleResultCountChange}
+            aria-label="Number of results"
+          >
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="all">all</option>
+          </select>
+        </div>
+
         <div
           ref={resultsRef}
           className={styles.results}
@@ -133,7 +163,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
           tabIndex={-1}
         >
           <ErrorBoundary onRetry={handleRetry}>
-            {isLoading && <div className={styles.state}>Loading transactions...</div>}
+            {isLoading && <TransactionCardSkeleton count={3} />}
 
             {!isLoading && isError && (
               <div className={styles.state}>

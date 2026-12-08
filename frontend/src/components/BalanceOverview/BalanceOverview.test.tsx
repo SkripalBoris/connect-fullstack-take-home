@@ -53,6 +53,42 @@ beforeEach(() => {
 });
 
 describe('BalanceOverview', () => {
+  it('renders a Number of results selector with the supported options', () => {
+    useTransactionsState = { data: okResponse() };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    const select = screen.getByLabelText('Number of results') as HTMLSelectElement;
+    expect(select.value).toBe('10');
+    expect(screen.getByRole('option', { name: '10' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: '20' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'all' })).toBeTruthy();
+  });
+
+  it('changes result count, resets to the first page, and requests the selected size', async () => {
+    const user = userEvent.setup();
+
+    useTransactionsState = {
+      data: okResponse({
+        transactions: [makeTransaction({ id: 'tx-1', closingBalance: 150 })],
+        totalElements: 25,
+        totalPages: 3,
+      }),
+    };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    await user.click(getButtonByName('Next page'));
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1, 10);
+
+    await user.selectOptions(screen.getByLabelText('Number of results'), '20');
+
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 0, 20);
+
+    await user.selectOptions(screen.getByLabelText('Number of results'), 'all');
+
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 0, 'all');
+  });
   it('renders no pagination controls when all transactions fit on a single page', () => {
     useTransactionsState = { data: okResponse({ totalElements: 5, totalPages: 1 }) };
 
@@ -77,6 +113,7 @@ describe('BalanceOverview', () => {
     expect(getButtonByName('Go to page 1')).toBeTruthy();
     expect(getButtonByName('Go to page 2')).toBeTruthy();
     expect(getButtonByName('Go to page 3')).toBeTruthy();
+    expect(mockedUseTransactions).toHaveBeenCalledWith(1001, 'all', 0, 10);
   });
 
   it('disables previous on the first page, marks the current page aria-disabled, and keeps next enabled', () => {
@@ -117,7 +154,7 @@ describe('BalanceOverview', () => {
 
     await user.click(getButtonByName('Next page'));
 
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1);
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1, 10);
     expect(getButtonByName('Go to page 2').getAttribute('aria-current')).toBe('page');
     expect(getButtonByName('Go to page 2').getAttribute('aria-disabled')).toBe('true');
     expect(getButtonByName('Go to page 2').disabled).toBe(false);
@@ -125,7 +162,7 @@ describe('BalanceOverview', () => {
 
     await user.click(getButtonByName('Previous page'));
 
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 0);
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 0, 10);
     expect(getButtonByName('Go to page 1').getAttribute('aria-current')).toBe('page');
     expect(getButtonByName('Go to page 1').getAttribute('aria-disabled')).toBe('true');
     expect(getButtonByName('Go to page 1').disabled).toBe(false);
@@ -148,7 +185,7 @@ describe('BalanceOverview', () => {
     await user.click(nextButton);
     await user.click(getButtonByName('Next page'));
 
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 2);
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 2, 10);
     expect(getButtonByName('Next page').disabled).toBe(true);
     expect(getButtonByName('Previous page').disabled).toBe(false);
   });
@@ -200,11 +237,11 @@ describe('BalanceOverview', () => {
     render(<BalanceOverview supplierId={1001} />);
 
     await user.click(getButtonByName('Next page'));
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1);
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1, 10);
 
     await user.click(screen.getByText('Payouts'));
 
-    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'payouts', 0);
+    expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'payouts', 0, 10);
   });
 
   it('opens the transaction details for the selected transaction by id', async () => {
@@ -258,6 +295,23 @@ describe('BalanceOverview', () => {
 
     const region = screen.getByRole('region', { name: 'Transaction results' });
     expect(region.getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('renders 3 decorative skeleton cards during loading and announces loading', () => {
+    useTransactionsState = { isLoading: true, isFetching: true };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    const region = screen.getByRole('region', { name: 'Transaction results' });
+    expect(region.getAttribute('aria-busy')).toBe('true');
+    expect(screen.getAllByTestId('transaction-skeleton')).toHaveLength(3);
+    expect(screen.queryByText('Loading transactions...')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('Loading transactions.');
+    expect(screen.queryByText('No transactions found.')).toBeNull();
+    expect(screen.queryByText('Failed to load transactions.')).toBeNull();
+
+    const skeleton = screen.getAllByTestId('transaction-skeleton')[0];
+    expect(skeleton.closest('[aria-hidden="true"]')).toBeTruthy();
   });
 
   it('does not render the empty state when no data has resolved', () => {

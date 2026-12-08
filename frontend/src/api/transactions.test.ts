@@ -14,7 +14,7 @@ describe('fetchTransactions', () => {
 
     await fetchTransactions({ supplierId: 1001 });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?page=0', { signal: undefined });
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?page=0&size=10', { signal: undefined });
   });
 
   it('includes the type filter as a query parameter', async () => {
@@ -23,7 +23,9 @@ describe('fetchTransactions', () => {
 
     await fetchTransactions({ supplierId: 1001, type: 'PAYIN' });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?type=PAYIN&page=0', { signal: undefined });
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?type=PAYIN&page=0&size=10', {
+      signal: undefined,
+    });
   });
 
   it('combines type and toDate filters', async () => {
@@ -32,7 +34,7 @@ describe('fetchTransactions', () => {
 
     await fetchTransactions({ supplierId: 1001, type: 'PAYOUT', toDate: '2026-12-31' });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?type=PAYOUT&toDate=2026-12-31&page=0', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?type=PAYOUT&toDate=2026-12-31&page=0&size=10', {
       signal: undefined,
     });
   });
@@ -44,9 +46,27 @@ describe('fetchTransactions', () => {
 
     await fetchTransactions({ supplierId: 1001, toDate: '2026-12-31', signal: controller.signal });
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?toDate=2026-12-31&page=0', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?toDate=2026-12-31&page=0&size=10', {
       signal: controller.signal,
     });
+  });
+
+  it('includes the selected page size as a query parameter', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchTransactions({ supplierId: 1001, page: 2, size: 20 });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?page=2&size=20', { signal: undefined });
+  });
+
+  it('supports fetching all results with size=all', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchTransactions({ supplierId: 1001, size: 'all' });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/suppliers/1001/transactions?page=0&size=all', { signal: undefined });
   });
 
   it('returns the parsed response body', async () => {
