@@ -126,6 +126,17 @@ class TransactionServiceTest {
     }
 
     @Test
+    void listTransactions_computesClosingBalanceWithinTheSelectedDateRange() {
+        TransactionListResponse response = service.listTransactions(
+                1001L, null, null, TODAY.minusDays(16), TODAY.minusDays(16), 0);
+
+        assertThat(response.totalElements()).isEqualTo(2);
+        assertThat(response.transactions())
+                .extracting(TransactionEntryDto::closingBalance)
+                .containsExactly(new BigDecimal("60.00"), new BigDecimal("110.00"));
+    }
+
+    @Test
     void listTransactions_closingBalanceIsServerSideNotPageLocal() {
         TransactionListResponse page0 = service.listTransactions(1001L, null, null, null, null, 0);
         TransactionListResponse page1 = service.listTransactions(1001L, null, null, null, null, 1);

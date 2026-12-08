@@ -9,6 +9,7 @@ import type {
   TransactionListResponse,
   TransactionResultCount,
 } from '../../types/transaction';
+import type { DateRange } from 'react-day-picker';
 
 const okResponse = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as Response;
 
@@ -27,12 +28,13 @@ function renderTransactionsHook(
   filter: TransactionFilter,
   page = 0,
   resultCount: TransactionResultCount = 10,
+  dateRange?: DateRange,
 ) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientWrapper client={queryClient}>{children}</QueryClientWrapper>
   );
 
-  return renderHook(() => useTransactions(supplierId, filter, page, resultCount), { wrapper });
+  return renderHook(() => useTransactions(supplierId, filter, page, resultCount, dateRange), { wrapper });
 }
 
 beforeEach(() => {
@@ -51,7 +53,9 @@ describe('useTransactions', () => {
     const { result } = renderTransactionsHook(1001, 'all');
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    const query = queryClient.getQueryCache().find({ queryKey: ['transactions', 1001, 'all', 0, 10] });
+    const query = queryClient.getQueryCache().find({
+      queryKey: ['transactions', 1001, 'all', 0, 10, undefined, undefined],
+    });
 
     expect(query).toBeDefined();
     expect(query?.state.data).toEqual({ transactions: [] });
@@ -67,7 +71,9 @@ describe('useTransactions', () => {
     window.dispatchEvent(new Event('visibilitychange'));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
-    const query = queryClient.getQueryCache().find({ queryKey: ['transactions', 1001, 'all', 0, 10] });
+    const query = queryClient.getQueryCache().find({
+      queryKey: ['transactions', 1001, 'all', 0, 10, undefined, undefined],
+    });
 
     expect(query?.options).toMatchObject({ refetchOnWindowFocus: false });
   });
@@ -102,21 +108,43 @@ describe('useTransactions', () => {
     const { result } = renderTransactionsHook(1001, 'all', 1, 20);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    const query = queryClient.getQueryCache().find({ queryKey: ['transactions', 1001, 'all', 1, 20] });
+    const query = queryClient.getQueryCache().find({
+      queryKey: ['transactions', 1001, 'all', 1, 20, undefined, undefined],
+    });
     expect(query).toBeDefined();
 
     const [url] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe('/api/suppliers/1001/transactions?page=1&size=20');
   });
 
+  it('keys and fetches each date range independently, including partial endpoints', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse(listResponse(12)));
+    vi.stubGlobal('fetch', fetchMock);
+    const dateRange = { from: new Date(2026, 0, 4), to: new Date(2026, 0, 8) };
+
+    const { result } = renderTransactionsHook(1001, 'all', 0, 10, dateRange);
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(queryClient.getQueryCache().find({
+      queryKey: ['transactions', 1001, 'all', 0, 10, '2026-01-04', '2026-01-08'],
+      exact: true,
+    })).toBeDefined();
+    expect(queryClient.getQueryData([
+      'transactions-total', 1001, 'all', '2026-01-04', '2026-01-08',
+    ])).toBe(12);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      '/api/suppliers/1001/transactions?fromDate=2026-01-04&toDate=2026-01-08&page=0&size=10',
+    );
+  });
+
   it('removes every cached page except the current one and stores the new total when totalElements changes', async () => {
     const fetchMock = vi.fn().mockResolvedValue(okResponse(listResponse(32)));
     vi.stubGlobal('fetch', fetchMock);
 
-    const totalElementsQueryKey = ['transactions-total', 1001, 'all'];
-    const queryKey = ['transactions', 1001, 'all', 0, 10];
-    const otherPageQueryKey = ['transactions', 1001, 'all', 1, 10];
-    const otherFilterQueryKey = ['transactions', 1001, 'sales', 0, 10];
+    const totalElementsQueryKey = ['transactions-total', 1001, 'all', undefined, undefined];
+    const queryKey = ['transactions', 1001, 'all', 0, 10, undefined, undefined];
+    const otherPageQueryKey = ['transactions', 1001, 'all', 1, 10, undefined, undefined];
+    const otherFilterQueryKey = ['transactions', 1001, 'sales', 0, 10, undefined, undefined];
     queryClient.setQueryData(totalElementsQueryKey, 25);
     // Seeded data is stale so the hook still fetches the new page.
     queryClient.setQueryData(queryKey, listResponse(25), { updatedAt: 0 });
@@ -143,9 +171,9 @@ describe('useTransactions', () => {
     const fetchMock = vi.fn().mockResolvedValue(okResponse(listResponse(25)));
     vi.stubGlobal('fetch', fetchMock);
 
-    const totalElementsQueryKey = ['transactions-total', 1001, 'all'];
-    const queryKey = ['transactions', 1001, 'all', 0, 10];
-    const otherPageQueryKey = ['transactions', 1001, 'all', 1, 10];
+    const totalElementsQueryKey = ['transactions-total', 1001, 'all', undefined, undefined];
+    const queryKey = ['transactions', 1001, 'all', 0, 10, undefined, undefined];
+    const otherPageQueryKey = ['transactions', 1001, 'all', 1, 10, undefined, undefined];
     queryClient.setQueryData(totalElementsQueryKey, 25);
     queryClient.setQueryData(queryKey, listResponse(25), { updatedAt: 0 });
     queryClient.setQueryData(otherPageQueryKey, listResponse(25));
@@ -170,7 +198,7 @@ describe('useTransactions', () => {
 
     const query = queryClient
       .getQueryCache()
-      .find({ queryKey: ['transactions', 1001, 'all', 0, 10], exact: true });
+      .find({ queryKey: ['transactions', 1001, 'all', 0, 10, undefined, undefined], exact: true });
 
     expect(query?.observers[0]?.options.staleTime).toBe(5 * 60 * 1000);
     expect(query?.options.gcTime).toBe(30 * 60 * 1000);

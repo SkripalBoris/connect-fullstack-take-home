@@ -16,6 +16,7 @@ describe('ResultCount', () => {
     renderResultCount();
 
     const select = screen.getByLabelText('Number of results') as HTMLSelectElement;
+    expect(screen.queryByText('Number of results')).not.toBeInTheDocument();
     expect(select.value).toBe('10');
     expect(screen.getByRole('option', { name: '10' })).toBeTruthy();
     expect(screen.getByRole('option', { name: '20' })).toBeTruthy();

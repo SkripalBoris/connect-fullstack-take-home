@@ -69,23 +69,38 @@ body {
   color: var(--color-text-primary);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow: hidden;
 }
 
 .app {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
   max-width: 800px;
   margin-inline: var(--margin-inline-auto);
-  padding-block: var(--spacing-lg);
+  padding-block-start: 64px;
+  padding-block-end: var(--spacing-lg);
   padding-inline: var(--spacing-md);
+}
+
+.appHeader {
+  position: fixed;
+  inset-block-start: var(--spacing-md);
+  inset-inline-end: var(--spacing-md);
+  z-index: 20;
 }
 
 @media (max-width: 420px) {
   .app {
     padding-inline: var(--spacing-sm);
-    padding-block: var(--spacing-md);
+    padding-block-start: 56px;
+    padding-block-end: var(--spacing-md);
+  }
+
+  .appHeader {
+    inset-block-start: var(--spacing-sm);
+    inset-inline-end: var(--spacing-sm);
   }
 }
 

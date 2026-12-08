@@ -6,11 +6,13 @@ import { FilterTabs } from '../FilterTabs/FilterTabs';
 import { TransactionsList } from '../TransactionsList/TransactionsList';
 import { TransactionCardSkeleton } from '../TransactionCardSkeleton/TransactionCardSkeleton';
 import { TransactionDetails } from '../TransactionDetails/TransactionDetails';
-import { ThemeToggle } from '../ThemeToggle/ThemeToggle';
+import { DateRangePicker } from '../DateRangePicker/DateRangePicker';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Pagination } from '../Pagination/Pagination';
 import { ResultCount } from '../ResultCount/ResultCount';
 import { useLiveMessage } from './hooks/useLiveMessage';
+import { EMPTY_DATE_RANGE } from '../../utils/dateRange';
+import type { DateRange } from 'react-day-picker';
 import styles from './BalanceOverview.module.css';
 
 type BalanceOverviewProps = {
@@ -21,6 +23,7 @@ const SKELETON_DELAY_MS = 500;
 
 export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   const [filter, setFilter] = useState<TransactionFilter>('all');
+  const [dateRange, setDateRange] = useState<DateRange>(EMPTY_DATE_RANGE);
   const [page, setPage] = useState(0);
   const [resultCount, setResultCount] = useState<TransactionResultCount>(10);
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
@@ -33,6 +36,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     filter,
     page,
     resultCount,
+    dateRange,
   );
 
   // Never coerce missing data into an empty list: "no data" is not "no transactions".
@@ -66,10 +70,15 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   );
 
   useEffect(() => {
-    if (!pendingFocusRef.current || isFetching) return;
+    if (!pendingFocusRef.current) return;
+    const pageDataIsReady = !isPlaceholderData && data?.page === page;
+    const requestFailed = isError && !isFetching;
+    if (!pageDataIsReady && !requestFailed) return;
+
     pendingFocusRef.current = false;
-    resultsRef.current?.focus();
-  }, [page, isFetching]);
+    resultsRef.current?.focus({ preventScroll: true });
+    resultsRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [data, isError, isFetching, isPlaceholderData, page]);
 
   const handleFilterChange = useCallback((nextFilter: TransactionFilter) => {
     setFilter(nextFilter);
@@ -78,6 +87,11 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
 
   const handleResultCountChange = useCallback((nextCount: TransactionResultCount) => {
     setResultCount(nextCount);
+    setPage(0);
+  }, []);
+
+  const handleDateRangeChange = useCallback((nextDateRange: DateRange) => {
+    setDateRange(nextDateRange);
     setPage(0);
   }, []);
 
@@ -142,12 +156,10 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
       <div className={styles.container}>
         <div className={styles.header}>
           <h1 className={styles.heading}>Balance Overview</h1>
-          <ThemeToggle />
+          <DateRangePicker value={dateRange} onChange={handleDateRangeChange} />
         </div>
 
         <FilterTabs activeFilter={filter} onFilterChange={handleFilterChange} />
-
-        <ResultCount value={resultCount} onChange={handleResultCountChange} />
 
         <div
           ref={resultsRef}
@@ -155,7 +167,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
           role="region"
           aria-label="Transaction results"
           aria-busy={isFetching}
-          tabIndex={-1}
+          tabIndex={0}
         >
           <ErrorBoundary onRetry={handleRetry}>
             {showSkeleton && <TransactionCardSkeleton count={3} />}
@@ -190,17 +202,20 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
           {liveMessage}
         </div>
 
-        {data && data.totalPages > 1 && (
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            onPageChange={goToPage}
-            onPrevious={goToPreviousPage}
-            onNext={goToNextPage}
-            isPrevDisabled={isPrevDisabled}
-            isNextDisabled={isNextDisabled}
-          />
-        )}
+        <div className={styles.paginationRow}>
+          {data && data.totalPages > 1 && (
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              onPageChange={goToPage}
+              onPrevious={goToPreviousPage}
+              onNext={goToNextPage}
+              isPrevDisabled={isPrevDisabled}
+              isNextDisabled={isNextDisabled}
+            />
+          )}
+          <ResultCount value={resultCount} onChange={handleResultCountChange} />
+        </div>
       </div>
 
       {selectedTransaction && (

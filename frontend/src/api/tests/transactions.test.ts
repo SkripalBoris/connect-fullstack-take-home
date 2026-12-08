@@ -39,6 +39,34 @@ describe('fetchTransactions', () => {
     });
   });
 
+  it('sends both inclusive date endpoints without changing their local date strings', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchTransactions({
+      supplierId: 1001,
+      fromDate: '2026-01-04',
+      toDate: '2026-01-08',
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/suppliers/1001/transactions?fromDate=2026-01-04&toDate=2026-01-08&page=0&size=10',
+      { signal: undefined },
+    );
+  });
+
+  it('sends a partial start date without inventing an end date', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchTransactions({ supplierId: 1001, fromDate: '2026-01-04' });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/suppliers/1001/transactions?fromDate=2026-01-04&page=0&size=10',
+      { signal: undefined },
+    );
+  });
+
   it('passes the abort signal through to fetch', async () => {
     const controller = new AbortController();
     const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));

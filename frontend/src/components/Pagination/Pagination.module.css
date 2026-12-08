@@ -4,20 +4,6 @@
   justify-content: center;
   align-items: center;
   gap: var(--spacing-sm);
-  /* `margin-top: var(--margin-top-auto)` parks it at the viewport bottom on
-     short pages; `sticky` keeps it reachable while a long list scrolls. Not
-     `fixed`, so it stays in flow and is followed by nothing that it could
-     cover permanently. The opaque background stops cards from showing through
-     while it is stuck. */
-  margin-top: var(--margin-top-auto);
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  flex-shrink: 0;
-  background: var(--color-bg);
-  padding-top: var(--spacing-md);
-  padding-bottom: max(var(--spacing-sm), env(safe-area-inset-bottom));
-  border-top: 1px solid var(--color-border);
 }
 
 .pageButton {

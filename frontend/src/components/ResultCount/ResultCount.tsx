@@ -7,16 +7,10 @@ type ResultCountProps = {
   onChange: (value: TransactionResultCount) => void;
 };
 
-const RESULT_COUNT_ID = 'transaction-result-count';
-
 export function ResultCount({ value, onChange }: ResultCountProps) {
   return (
     <div className={styles.resultCount}>
-      <label className={styles.resultCountLabel} htmlFor={RESULT_COUNT_ID}>
-        Number of results
-      </label>
       <select
-        id={RESULT_COUNT_ID}
         className={styles.resultCountSelect}
         value={String(value)}
         onChange={(event) => {
