@@ -4,6 +4,15 @@ import java.math.BigDecimal;
 
 import com.challenge.transactions.domain.Transaction;
 
+/**
+ * A single transaction entry within a paginated list.
+ *
+ * <p>{@code closingBalance} is the server-side running balance after this transaction,
+ * computed over the <b>full</b> filtered set in chronological order (not page-local). It is
+ * the honest closing/running balance: pagination never recomputes it from a partial page,
+ * so the frontend must not derive a "full-account closing balance" from {@code transactions}
+ * alone.
+ */
 public record TransactionEntryDto(
         String id,
         String type,
@@ -16,9 +25,10 @@ public record TransactionEntryDto(
         String status,
         String paymentMethod,
         String fulfilmentDate,
-        boolean newCustomer
+        boolean newCustomer,
+        BigDecimal closingBalance
 ) {
-    public static TransactionEntryDto from(Transaction t) {
+    public static TransactionEntryDto from(Transaction t, BigDecimal closingBalance) {
         return new TransactionEntryDto(
                 t.getId(),
                 t.getTransactionType().name(),
@@ -31,7 +41,8 @@ public record TransactionEntryDto(
                 t.getStatus().name(),
                 t.getPaymentMethod(),
                 t.getFulfilmentDate() != null ? t.getFulfilmentDate().toString() : null,
-                t.isNewCustomer()
+                t.isNewCustomer(),
+                closingBalance
         );
     }
 }

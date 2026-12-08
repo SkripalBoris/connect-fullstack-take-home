@@ -1,24 +1,36 @@
-import type { TransactionListResponse, TransactionType } from '../types/transaction';
+import type { TransactionListResponse, TransactionStatus, TransactionType } from '../types/transaction';
 
 const BASE_URL = '/api';
+
+/** Server-fixed page size for the paginated transaction endpoint. */
+export const TRANSACTIONS_PAGE_SIZE = 10;
 
 type FetchTransactionsParams = {
   supplierId: number;
   type?: TransactionType;
+  status?: TransactionStatus;
+  fromDate?: string;
   toDate?: string;
+  page?: number;
   signal?: AbortSignal;
 };
 
 export async function fetchTransactions({
   supplierId,
   type,
+  status,
+  fromDate,
   toDate,
+  page = 0,
   signal,
 }: FetchTransactionsParams): Promise<TransactionListResponse> {
   const params = new URLSearchParams();
 
   if (type) params.set('type', type);
+  if (status) params.set('status', status);
+  if (fromDate) params.set('fromDate', fromDate);
   if (toDate) params.set('toDate', toDate);
+  params.set('page', String(page));
 
   const url = `${BASE_URL}/suppliers/${supplierId}/transactions?${params.toString()}`;
   const response = await fetch(url, { signal } as RequestInit);

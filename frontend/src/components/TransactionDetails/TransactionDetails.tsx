@@ -47,7 +47,7 @@ export function TransactionDetails({ transaction, onClose }: TransactionDetailsP
               <DetailRow label="Reference" value={transaction.reference} />
             )}
             <DetailRow label="Description" value={transaction.description} />
-            <DetailRow label="Date" value={transaction.fulfilmentDate} />
+            <DetailRow label="Date" value={transaction.fulfilmentDate ?? ''} />
             <DetailRow label="Net Amount" value={formatCurrency(transaction.netAmount)} />
 
             {transaction.paymentMethod && (

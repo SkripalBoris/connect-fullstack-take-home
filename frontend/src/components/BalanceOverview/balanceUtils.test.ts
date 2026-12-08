@@ -5,7 +5,9 @@ import {
   formatDate,
   getBalanceFilterItems,
   groupTransactionsByDate,
+  getClosingBalancesByDate,
   getDateGroupTotal,
+  UNKNOWN_DATE_KEY,
 } from './balanceUtils';
 import type { TransactionEntry } from '../../types/transaction';
 
@@ -20,6 +22,7 @@ function makeTransaction(overrides: Partial<TransactionEntry> = {}): Transaction
     feeAmount: 0,
     status: 'COMPLETED',
     fulfilmentDate: '2026-12-06',
+    closingBalance: 0,
     ...overrides,
   };
 }
@@ -56,6 +59,27 @@ describe('groupTransactionsByDate', () => {
 
     expect(groups.size).toBe(1);
     expect(groups.get('2026-12-06')).toHaveLength(2);
+  });
+
+  it('groups transactions with a null fulfilment date under the Unknown date bucket', () => {
+    const groups = groupTransactionsByDate([
+      makeTransaction({ id: 'tx-1', fulfilmentDate: null, closingBalance: 5 }),
+      makeTransaction({ id: 'tx-2', fulfilmentDate: null, closingBalance: 9 }),
+    ]);
+
+    expect(Array.from(groups.keys())).toEqual([UNKNOWN_DATE_KEY]);
+    expect(groups.get(UNKNOWN_DATE_KEY)).toHaveLength(2);
+  });
+
+  it('keeps known-date groups separate from the Unknown date bucket', () => {
+    const groups = groupTransactionsByDate([
+      makeTransaction({ id: 'tx-1', fulfilmentDate: '2026-12-06' }),
+      makeTransaction({ id: 'tx-2', fulfilmentDate: null }),
+    ]);
+
+    expect(Array.from(groups.keys())).toEqual(['2026-12-06', UNKNOWN_DATE_KEY]);
+    expect(groups.get('2026-12-06')).toHaveLength(1);
+    expect(groups.get(UNKNOWN_DATE_KEY)).toHaveLength(1);
   });
 });
 
@@ -99,6 +123,50 @@ describe('computeClosingBalances', () => {
   it.todo('computeClosingBalances page-local behaviour (known issue; phase 3 sets intended contract)');
 });
 
+describe('getClosingBalancesByDate', () => {
+  it('returns the server-provided closing balance of the newest transaction in each day group', () => {
+    const grouped = new Map<string, TransactionEntry[]>([
+      ['2026-12-06', [makeTransaction({ id: 'tx-2', closingBalance: 70 })]],
+      ['2026-12-05', [makeTransaction({ id: 'tx-1', closingBalance: 100 })]],
+    ]);
+
+    const balances = getClosingBalancesByDate(grouped);
+
+    expect(balances.get('2026-12-05')).toBe(100);
+    expect(balances.get('2026-12-06')).toBe(70);
+  });
+
+  it('uses the first entry of a day group (newest-first) as that day closing balance', () => {
+    const grouped = new Map<string, TransactionEntry[]>([
+      ['2026-12-06', [
+        makeTransaction({ id: 'tx-2', closingBalance: 70 }),
+        makeTransaction({ id: 'tx-3', closingBalance: 90 }),
+      ]],
+    ]);
+
+    expect(getClosingBalancesByDate(grouped).get('2026-12-06')).toBe(70);
+  });
+
+  it('reads closing balances from the server payload instead of recomputing them page-locally', () => {
+    const grouped = new Map<string, TransactionEntry[]>([
+      ['2026-12-06', [makeTransaction({ id: 'tx-2', closingBalance: 70 })]],
+    ]);
+
+    const balances = getClosingBalancesByDate(grouped);
+
+    expect(balances.size).toBe(1);
+    expect(balances.get('2026-12-06')).toBe(70);
+  });
+
+  it('maps the Unknown date bucket to its server-provided closing balance', () => {
+    const grouped = new Map<string, TransactionEntry[]>([
+      [UNKNOWN_DATE_KEY, [makeTransaction({ id: 'tx-1', closingBalance: 42 })]],
+    ]);
+
+    expect(getClosingBalancesByDate(grouped).get(UNKNOWN_DATE_KEY)).toBe(42);
+  });
+});
+
 describe('formatCurrency', () => {
   it('formats amounts as EUR using en-IE locale', () => {
     expect(formatCurrency(42)).toBe('€42.00');
@@ -137,6 +205,13 @@ describe('formatDate', () => {
     expect(formatDate('2026-11-15')).toBe('Sun, 15 Nov 2026');
   });
 
-  // Invalid-date handling is a known issue (phase 4 will address); not asserted here.
-  it.todo('renders invalid dates as Invalid Date (known issue; phase 4 will fix)');
+  // Invalid-date handling is fixed in phase 3: null/unparseable dates render as the
+  // explicit 'Unknown date' bucket instead of an Invalid Date.
+  it('renders a null date as the Unknown date bucket label', () => {
+    expect(formatDate(null)).toBe('Unknown date');
+  });
+
+  it('renders an unparseable date as the Unknown date bucket label', () => {
+    expect(formatDate('not-a-date')).toBe('Unknown date');
+  });
 });
