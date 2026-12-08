@@ -1,7 +1,7 @@
 import type { TransactionEntry } from '../../types/transaction';
-import { formatCurrency } from '../BalanceOverview/balanceUtils';
-import { getTransactionDisplay, getStatusLabel, getStatusClass } from '../TransactionCard/transactionCardUtils';
-import { DetailRow } from './DetailRow';
+import { formatCurrency } from '../../utils/formatCurrency';
+import { getTransactionDisplay, getStatusLabel, getStatusClass } from '../../utils/transactionCardUtils';
+import { DetailRow } from '../DetailRow/DetailRow';
 import { formatCommissionPercent } from './utils/formatCommissionPercent';
 import { formatPaymentMethod } from './utils/formatPaymentMethod';
 import styles from './TransactionDetails.module.css';

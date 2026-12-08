@@ -1,6 +1,6 @@
 import type { TransactionEntry } from '../../types/transaction';
-import { formatCurrency } from '../BalanceOverview/balanceUtils';
-import { getTransactionDisplay, getStatusLabel, getStatusClass } from './transactionCardUtils';
+import { formatCurrency } from '../../utils/formatCurrency';
+import { getTransactionDisplay, getStatusLabel, getStatusClass } from '../../utils/transactionCardUtils';
 import styles from './TransactionCard.module.css';
 
 type TransactionCardProps = {
