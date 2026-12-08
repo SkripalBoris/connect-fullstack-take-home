@@ -1,4 +1,8 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render as renderWithTestingLibrary, screen, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryParamProvider } from 'use-query-params';
+import { ReactRouter6Adapter } from 'use-query-params/adapters/react-router-6';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BalanceOverview } from '../BalanceOverview';
@@ -11,6 +15,22 @@ vi.mock('../../../hooks/useTransactions', () => ({
 }));
 
 const mockedUseTransactions = vi.mocked(useTransactions);
+
+function createSharedViewWrapper(initialEntry: string) {
+  return function SharedViewWrapper({ children }: { children: ReactNode }) {
+    return (
+      <MemoryRouter initialEntries={[initialEntry]}>
+      <QueryParamProvider adapter={ReactRouter6Adapter} options={{ removeDefaultsFromUrl: true }}>
+        {children}
+      </QueryParamProvider>
+      </MemoryRouter>
+    );
+  };
+}
+
+function render(ui: ReactElement, initialEntry = '/') {
+  return renderWithTestingLibrary(ui, { wrapper: createSharedViewWrapper(initialEntry) });
+}
 
 function getButtonByName(name: string): HTMLButtonElement {
   return screen.getByRole<HTMLButtonElement>('button', { name });
@@ -272,6 +292,25 @@ describe('BalanceOverview', () => {
     await user.click(screen.getByText('REF-42'));
 
     expect(screen.getByText('Transaction Details')).toBeTruthy();
+  });
+
+  it('reads list state from the URL', () => {
+    useTransactionsState = {
+      data: okResponse({ totalElements: 32, totalPages: 4 }),
+    };
+
+    render(
+      <BalanceOverview supplierId={1001} />,
+      '/?page=2&tab=payouts&status=FAILED&customerType=NEW',
+    );
+
+    expect(mockedUseTransactions).toHaveBeenCalledWith(
+      1001,
+      'payouts',
+      2,
+      expect.any(Object),
+      { statuses: ['FAILED'], customerTypes: ['NEW'] },
+    );
   });
 
   it('closes the details dialog on Escape', async () => {
