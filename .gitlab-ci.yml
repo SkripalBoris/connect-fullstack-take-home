@@ -20,6 +20,17 @@ test:
     when: always
     paths:
       - backend/target/surefire-reports/
+frontend_test:
+  stage: test
+  image: node:20
+  before_script:
+    - cd frontend
+  cache:
+    key: frontend-node
+    paths:
+      - frontend/node_modules/
+  script:
+    - npm ci && npm test && npm run build
 secret_detection:
   stage: secret-detection
 include:
