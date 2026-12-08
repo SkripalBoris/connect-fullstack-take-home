@@ -1,5 +1,5 @@
 import type { TransactionFilter } from '../../types/transaction';
-import { getBalanceFilterItems } from '../BalanceOverview/balanceUtils';
+import { BALANCE_FILTER_ITEMS } from '../../consts/balanceFilterItems';
 import styles from './FilterTabs.module.css';
 
 type FilterTabsProps = {
@@ -8,11 +8,9 @@ type FilterTabsProps = {
 };
 
 export function FilterTabs({ activeFilter, onFilterChange }: FilterTabsProps) {
-  const items = getBalanceFilterItems();
-
   return (
     <div className={styles.tabs} role="group" aria-label="Filter transactions">
-      {items.map((item) => (
+      {BALANCE_FILTER_ITEMS.map((item) => (
         <button
           key={item.value}
           type="button"

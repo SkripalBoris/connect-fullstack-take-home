@@ -117,6 +117,29 @@ class TransactionControllerTest {
     }
 
     @Test
+    void getTransactions_acceptsPartialDateRanges() throws Exception {
+        mockMvc.perform(get("/api/suppliers/1001/transactions")
+                .param("fromDate", TODAY.minusDays(16).toString())
+                .param("size", "all"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(20))
+                .andExpect(jsonPath("$.transactions[0].fulfilmentDate")
+                        .value(TODAY.minusDays(1).toString()))
+                .andExpect(jsonPath("$.transactions[19].fulfilmentDate")
+                        .value(TODAY.minusDays(16).toString()));
+
+        mockMvc.perform(get("/api/suppliers/1001/transactions")
+                .param("toDate", TODAY.minusDays(16).toString())
+                .param("size", "all"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(14))
+                .andExpect(jsonPath("$.transactions[0].fulfilmentDate")
+                        .value(TODAY.minusDays(16).toString()))
+                .andExpect(jsonPath("$.transactions[13].fulfilmentDate")
+                        .value(TODAY.minusDays(28).toString()));
+    }
+
+    @Test
     void getTransactions_filtersResetContract() throws Exception {
         // A filter narrows totalElements; removing it returns the full set.
         mockMvc.perform(get("/api/suppliers/1001/transactions").param("type", "PAYIN"))

@@ -4,11 +4,15 @@ import { useTransactions } from '../../hooks/useTransactions';
 import { TRANSACTIONS_PAGE_SIZE } from '../../api/transactions';
 import { FilterTabs } from '../FilterTabs/FilterTabs';
 import { TransactionsList } from '../TransactionsList/TransactionsList';
-import { TransactionCardSkeleton } from '../TransactionCard/TransactionCardSkeleton';
+import { TransactionCardSkeleton } from '../TransactionCardSkeleton/TransactionCardSkeleton';
 import { TransactionDetails } from '../TransactionDetails/TransactionDetails';
-import { ThemeToggle } from '../ThemeToggle/ThemeToggle';
+import { DateRangePicker } from '../DateRangePicker/DateRangePicker';
 import { ErrorBoundary } from './ErrorBoundary';
-import { getPaginationWindow } from './pagination';
+import { Pagination } from '../Pagination/Pagination';
+import { ResultCount } from '../ResultCount/ResultCount';
+import { useLiveMessage } from './hooks/useLiveMessage';
+import { EMPTY_DATE_RANGE } from '../../utils/dateRange';
+import type { DateRange } from 'react-day-picker';
 import styles from './BalanceOverview.module.css';
 
 type BalanceOverviewProps = {
@@ -19,6 +23,7 @@ const SKELETON_DELAY_MS = 500;
 
 export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   const [filter, setFilter] = useState<TransactionFilter>('all');
+  const [dateRange, setDateRange] = useState<DateRange>(EMPTY_DATE_RANGE);
   const [page, setPage] = useState(0);
   const [resultCount, setResultCount] = useState<TransactionResultCount>(10);
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
@@ -31,6 +36,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     filter,
     page,
     resultCount,
+    dateRange,
   );
 
   // Never coerce missing data into an empty list: "no data" is not "no transactions".
@@ -64,25 +70,30 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   );
 
   useEffect(() => {
-    if (!pendingFocusRef.current || isFetching) return;
+    if (!pendingFocusRef.current) return;
+    const pageDataIsReady = !isPlaceholderData && data?.page === page;
+    const requestFailed = isError && !isFetching;
+    if (!pageDataIsReady && !requestFailed) return;
+
     pendingFocusRef.current = false;
-    resultsRef.current?.focus();
-  }, [page, isFetching]);
+    resultsRef.current?.focus({ preventScroll: true });
+    resultsRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [data, isError, isFetching, isPlaceholderData, page]);
 
   const handleFilterChange = useCallback((nextFilter: TransactionFilter) => {
     setFilter(nextFilter);
     setPage(0);
   }, []);
 
-  const handleResultCountChange = useCallback(
-    (event: React.ChangeEvent<HTMLSelectElement>) => {
-      const value = event.target.value;
-      const nextCount: TransactionResultCount = value === '20' ? 20 : value === 'all' ? 'all' : 10;
-      setResultCount(nextCount);
-      setPage(0);
-    },
-    [],
-  );
+  const handleResultCountChange = useCallback((nextCount: TransactionResultCount) => {
+    setResultCount(nextCount);
+    setPage(0);
+  }, []);
+
+  const handleDateRangeChange = useCallback((nextDateRange: DateRange) => {
+    setDateRange(nextDateRange);
+    setPage(0);
+  }, []);
 
   const goToPage = useCallback((nextPage: number) => {
     pendingFocusRef.current = true;
@@ -128,54 +139,27 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     }
   }, [data, page, totalPages]);
 
-  let liveMessage: string;
-  if (isLoading) {
-    liveMessage = 'Loading transactions.';
-  } else if (isError) {
-    liveMessage = 'Failed to load transactions.';
-  } else if (!data) {
-    liveMessage = 'Loading transactions.';
-  } else if (isFetching) {
-    liveMessage = 'Updating transactions.';
-  } else if (totalElements === 0) {
-    liveMessage = 'No transactions found.';
-  } else {
-    const from = visibleCount > 0 ? currentPage * pageSize + 1 : 1;
-    const to = currentPage * pageSize + visibleCount;
-    liveMessage = `Page ${currentPage + 1} of ${totalPages}. Showing ${from} to ${to} of ${totalElements} transactions.`;
-  }
-
-  const paginationWindow = useMemo(
-    () => getPaginationWindow(page, totalPages),
-    [page, totalPages],
-  );
+  const liveMessage = useLiveMessage({
+    isLoading,
+    isError,
+    hasData: Boolean(data),
+    isFetching,
+    totalElements,
+    totalPages,
+    currentPage,
+    pageSize,
+    visibleCount,
+  });
 
   return (
     <>
       <div className={styles.container}>
         <div className={styles.header}>
           <h1 className={styles.heading}>Balance Overview</h1>
-          <ThemeToggle />
+          <DateRangePicker value={dateRange} onChange={handleDateRangeChange} />
         </div>
 
         <FilterTabs activeFilter={filter} onFilterChange={handleFilterChange} />
-
-        <div className={styles.resultCount}>
-          <label className={styles.resultCountLabel} htmlFor="transaction-result-count">
-            Number of results
-          </label>
-          <select
-            id="transaction-result-count"
-            className={styles.resultCountSelect}
-            value={String(resultCount)}
-            onChange={handleResultCountChange}
-            aria-label="Number of results"
-          >
-            <option value="10">10</option>
-            <option value="20">20</option>
-            <option value="all">all</option>
-          </select>
-        </div>
 
         <div
           ref={resultsRef}
@@ -183,7 +167,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
           role="region"
           aria-label="Transaction results"
           aria-busy={isFetching}
-          tabIndex={-1}
+          tabIndex={0}
         >
           <ErrorBoundary onRetry={handleRetry}>
             {showSkeleton && <TransactionCardSkeleton count={3} />}
@@ -218,55 +202,20 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
           {liveMessage}
         </div>
 
-        {data && data.totalPages > 1 && (
-          <nav className={styles.pagination} aria-label="Transaction pages">
-            <button
-              type="button"
-              className={styles.pageButton}
-              onClick={goToPreviousPage}
-              disabled={isPrevDisabled}
-              aria-label="Previous page"
-              aria-disabled={isPrevDisabled}
-            >
-              &lsaquo;
-            </button>
-            {paginationWindow.map((item, index) =>
-              item === 'ellipsis' ? (
-                <span
-                  key={`ellipsis-${index}`}
-                  className={styles.paginationEllipsis}
-                  aria-hidden="true"
-                >
-                  &hellip;
-                </span>
-              ) : (
-                <button
-                  key={item}
-                  type="button"
-                  className={`${styles.pageButton} ${
-                    item === page ? styles.activePage : ''
-                  }`}
-                  onClick={() => goToPage(item)}
-                  aria-disabled={item === page}
-                  aria-current={item === page ? 'page' : undefined}
-                  aria-label={`Go to page ${item + 1}`}
-                >
-                  {item + 1}
-                </button>
-              ),
-            )}
-            <button
-              type="button"
-              className={styles.pageButton}
-              onClick={goToNextPage}
-              disabled={isNextDisabled}
-              aria-label="Next page"
-              aria-disabled={isNextDisabled}
-            >
-              &rsaquo;
-            </button>
-          </nav>
-        )}
+        <div className={styles.paginationRow}>
+          {data && data.totalPages > 1 && (
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              onPageChange={goToPage}
+              onPrevious={goToPreviousPage}
+              onNext={goToNextPage}
+              isPrevDisabled={isPrevDisabled}
+              isNextDisabled={isNextDisabled}
+            />
+          )}
+          <ResultCount value={resultCount} onChange={handleResultCountChange} />
+        </div>
       </div>
 
       {selectedTransaction && (
