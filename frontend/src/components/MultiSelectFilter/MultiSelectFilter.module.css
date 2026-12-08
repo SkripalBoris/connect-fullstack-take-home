@@ -1,0 +1,15 @@
+.filterSelect {
+  display: grid;
+  gap: var(--spacing-xs);
+}
+
+.selectLabel {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+
+.multiSelect {
+  width: 100%;
+  min-width: 0;
+}

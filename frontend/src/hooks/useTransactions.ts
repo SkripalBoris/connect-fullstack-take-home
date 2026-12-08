@@ -3,6 +3,7 @@ import { fetchTransactions } from '../api/transactions';
 import type { DateRange } from 'react-day-picker';
 import type {
   TransactionFilter,
+  TransactionFilters,
   TransactionListResponse,
   TransactionResultCount,
   TransactionType,
@@ -26,15 +27,23 @@ export function useTransactions(
   page: number,
   resultCount: TransactionResultCount = 10,
   dateRange: DateRange = { from: undefined, to: undefined },
+  filters?: TransactionFilters,
 ) {
   const type = filterToType[filter];
   const { fromDate, toDate } = getRangeQueryParams(dateRange);
+  const statuses = filters?.statuses;
+  const customerTypes = filters?.customerTypes;
+  const hasActiveFilters = Boolean(statuses?.length || customerTypes?.length);
   const queryClient = useQueryClient();
   const rootQueryKey = ['transactions', supplierId];
-  const queryKey = [...rootQueryKey, filter, page, resultCount, fromDate, toDate];
+  const baseQueryKey = [...rootQueryKey, filter, page, resultCount, fromDate, toDate];
+  const queryKey = hasActiveFilters ? [...baseQueryKey, statuses, customerTypes] : baseQueryKey;
   // The total is independent of page and result count, so it is shared by
   // every page of a supplier/filter/date-range combination.
-  const totalElementsQueryKey = ['transactions-total', supplierId, filter, fromDate, toDate];
+  const baseTotalElementsQueryKey = ['transactions-total', supplierId, filter, fromDate, toDate];
+  const totalElementsQueryKey = hasActiveFilters
+    ? [...baseTotalElementsQueryKey, statuses, customerTypes]
+    : baseTotalElementsQueryKey;
 
   return useQuery<TransactionListResponse>({
     queryKey,
@@ -42,6 +51,8 @@ export function useTransactions(
       const response = await fetchTransactions({
         supplierId,
         type,
+        statuses,
+        customerTypes,
         fromDate,
         toDate,
         page,

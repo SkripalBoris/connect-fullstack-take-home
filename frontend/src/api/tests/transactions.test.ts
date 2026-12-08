@@ -28,6 +28,34 @@ describe('fetchTransactions', () => {
     });
   });
 
+  it('sends multiple status and customer selections as repeated query parameters', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchTransactions({
+      supplierId: 1001,
+      statuses: ['COMPLETED', 'FAILED'],
+      customerTypes: ['NEW', 'CURRENT'],
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/suppliers/1001/transactions?status=COMPLETED&status=FAILED&customerType=NEW&customerType=CURRENT&page=0&size=10',
+      { signal: undefined },
+    );
+  });
+
+  it('omits empty status and customer selections so the backend returns All', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchTransactions({ supplierId: 1001, statuses: [], customerTypes: [] });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/suppliers/1001/transactions?page=0&size=10',
+      { signal: undefined },
+    );
+  });
+
   it('combines type and toDate filters', async () => {
     const fetchMock = vi.fn().mockResolvedValue(okResponse({ transactions: [] }));
     vi.stubGlobal('fetch', fetchMock);

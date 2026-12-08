@@ -1,37 +1,40 @@
-# Implementation Plan — Transaction Aggregator + Balance Overview (doc set)
+# Implementation Plan — Transaction Aggregator + Balance Overview
 
-**Task size: L.** Plan-only; no app edits; no push; no new deps without user. `docs/team/hometask-plan/` (not `.ai`; not app code). Content restructured as a doc set; **no claim about prior git history**; no `0-docs` commit created by planning.
+This index reflects the repository as of **2026-12-08**. The original implementation sequence (Phases 0–6) is in history; Phases 7–8 are also implemented on the current ancestry. **Phase 9 is the active, uncommitted feature on `filters-feature`.** The phase documents remain the detailed specifications; this file is the navigation and status summary.
 
-## Read in this order
-1. **[01-overview-tasks-findings.md](01-overview-tasks-findings.md)** — project overview + tasks + **found issues** (scout/critic verified; provisional vs fact).
-2. **[02-overview-plan.md](02-overview-plan.md)** — **overview plan**: order, **stacked branches** (no `team/`), per-phase→subagent model **incl. per-phase QA+reviewer+address-comments**, decision table (U1/U2/U3 + T4 scope), cross-cutting, **LOC estimates**, critic mapping.
-3. **Phase docs** (order set by user):
-   - **[phase-0-docs-commitment.md](phase-0-docs-commitment.md)** — **Phase 0: docs commitment** (docs-only `0-docs`; no code; reviewer+QA+address; then phases). 
-   - **[phase-1-add-tests.md](phase-1-add-tests.md)** — Phase 1 (split pointer). 
-   - **[phase-1a-add-backend-tests.md](phase-1a-add-backend-tests.md)** — **1a** add BACKEND tests. 
-   - **[phase-1b-add-frontend-tests.md](phase-1b-add-frontend-tests.md)** — **1b** add FRONTEND tests. 
-   - **[phase-2-fix-webhook-upsert.md](phase-2-fix-webhook-upsert.md)** — **fix deliberate bug + update tests** (**U2**). 
-   - **[phase-3-add-pagination.md](phase-3-add-pagination.md)** — **add pagination + update tests** (**U1**; offset+metadata; size10; explicit controls; closing-balance; null; index). 
-   - **[phase-4-fix-ui-ux-a11y.md](phase-4-fix-ui-ux-a11y.md)** — **fix UI + UX + a11y + update tests** (F1–F14 + paddings; contrast measured). 
-   - **[phase-4-user-feedback.md](phase-4-user-feedback.md)** — **user follow-ups plan-update** (not implemented): theme toggle; pinned pagination + stability; main + side-panel margins; **no purple + less AI-looked**; **`it.todo` explanation + actual 2**; `4-followup`. 
-4. **[99-considerations-future.md](99-considerations-future.md)** — **considerations + future improvements** (doc committed in `0-docs`; items discussed after implementation, not committed to).
+## Overview
 
-## Order + branches (user-set; no `team/`)
-`0-docs → 1a-add-backend-tests → 1b-add-frontend-tests → 2-fix-webhook-upsert → 3-add-pagination → 4-fix-ui-ux-a11y`
-```sh
-git switch -c 0-docs main
-git add docs/team/hometask-plan                        # docs-only; NOT .gitignore/app
-git commit -m "docs: hometask implementation plan"   # docs/team/hometask-plan only
-git switch -c 1a-add-backend-tests 0-docs
-git switch -c 1b-add-frontend-tests 1a-add-backend-tests
-git switch -c 2-fix-webhook-upsert 1b-add-frontend-tests
-git switch -c 3-add-pagination 2-fix-webhook-upsert
-git switch -c 4-fix-ui-ux-a11y 3-add-pagination
-# git diff <parent>...<branch> ; rebase after review ; no push ; plan not inside task branches
-```
+1. **[01-overview-tasks-findings.md](01-overview-tasks-findings.md)** — original task scope, repository findings, and verified/provisional distinctions.
+2. **[02-overview-plan.md](02-overview-plan.md)** — original sequencing, decisions, ownership, review gates, and estimates. Treat its original “before any branch” gates and stacked-branch recipe as historical; implementation branches have since been created and merged/chained.
+3. **[99-considerations-future.md](99-considerations-future.md)** — deferred considerations and possible future improvements.
 
-## Per-phase review gate (non-negotiable)
-**After implementation in each phase:** launch **`team/qa`** + **`team/reviewer`** (verify changes; evidence; no test weakening; not green if can't verify) → **address comments** (revise; re-run QA+reviewer on changes; converge) → phase **`team/ux`** (phase 4; WCAG; parallel reviewer; disjoint) → **`team/critic-last`** (ship/ship-with-follow-ups/block). **Nothing ships with open blocking comments.** **cap 3–4; one backend worker; disjoint; serialize shared.**
+## Phase Plans
 
-## Gate before any branch
-Sign-off **U1** (phase 3; partially confirmed offset+metadata + controls), **U2** (phase 2), **U3** (phase 1; test infra + CI), **T4 scope** (phase 4); **no branch before recorded approval.** `git switch` by user/worker; **orchestrator no mutating git.**
+| Phase | Plan | Current status |
+|---|---|---|
+| 0 | [phase-0-docs-commitment.md](phase-0-docs-commitment.md) | Docs-only baseline committed as `0176975`. |
+| 1 | [phase-1-add-tests.md](phase-1-add-tests.md) | Pointer to the backend and frontend baseline-test slices. |
+| 1a | [phase-1a-add-backend-tests.md](phase-1a-add-backend-tests.md) | Backend test baseline implemented (`34a6a08`). |
+| 1b | [phase-1b-add-frontend-tests.md](phase-1b-add-frontend-tests.md) | Frontend test baseline implemented (`d112d58`). |
+| 2 | [phase-2-fix-webhook-upsert.md](phase-2-fix-webhook-upsert.md) | Webhook upsert key fix implemented (`320002c`), keyed by transaction type and source ID. |
+| 3 | [phase-3-add-pagination.md](phase-3-add-pagination.md) | Server pagination, metadata, filters, and server-authoritative closing balances implemented (`f05db18`). |
+| 4 | [phase-4-fix-ui-ux-a11y.md](phase-4-fix-ui-ux-a11y.md) | Main UI/UX/accessibility implementation is in history (`a7ae418` and follow-up commits). |
+| 4 follow-up | [phase-4-user-feedback.md](phase-4-user-feedback.md) | Follow-up decisions and verification ideas; consult its current-state notes before treating any item as outstanding. |
+| 5 | [phase-5-cleanup-plan.md](phase-5-cleanup-plan.md) | Shared test factory and TransactionDetails split implemented; reviewer/QA verified with non-blocking follow-ups. |
+| 6 | [phase-6-result-count-selector.md](phase-6-result-count-selector.md) | Result-count selector and delayed pagination skeletons implemented; verification is recorded in the phase doc. |
+| 7 | [phase-7-refactor-frontend-structure-css.md](phase-7-refactor-frontend-structure-css.md) | Frontend structure/CSS refactor implemented (`336a877`). The phase doc captures its original plan and acceptance inventory. |
+| 8 | [phase-8-date-range-picker.md](phase-8-date-range-picker.md) | Date-range picker is implemented in the current ancestry (`3ce4bf6`). The phase document was written as a plan before implementation. |
+| 9 | [phase-9-multi-select-filters.md](phase-9-multi-select-filters.md) | Active work on `filters-feature`; status and customer-type filters are being added to both client and server. Changes are currently uncommitted. |
+
+## Current Checkout
+
+- `filters-feature` is based on the date-range implementation at `3ce4bf6`; that commit is also labelled `date-range-feature` in local history.
+- Phase 9 adds a `react-select` multi-select drawer. Empty selections mean **All**; explicit selection of every option remains explicit. Customer filtering applies to orders while leaving non-order transactions visible.
+- The Filters trigger is beside the date picker, with a green active dot (no counter). `MultiSelectFilter` is shared; its style factory is in `frontend/src/components/MultiSelectFilter/consts.ts`.
+- Phase 9 has no database migration. It adds repeated `status` and `customerType` parameters and applies identical predicates to page results, counts, and closing-balance calculations.
+
+## Verification Snapshot
+
+- Latest full-suite runs before the final shared-component extraction: **198 frontend tests** and **50 backend tests** passed.
+- After extracting `MultiSelectFilter` and its `consts.ts`, the frontend production build passed and the focused drawer suite passed (**4 tests**).
+- The backend development server did not start successfully; no live-browser/API verification is claimed. No commit has been made for Phase 9.

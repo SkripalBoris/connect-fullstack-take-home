@@ -13,6 +13,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.challenge.transactions.domain.Transaction;
+import com.challenge.transactions.domain.CustomerType;
 import com.challenge.transactions.domain.TransactionStatus;
 import com.challenge.transactions.domain.TransactionType;
 import com.challenge.transactions.dto.TransactionEntryDto;
@@ -86,6 +87,27 @@ public class TransactionService {
             int page,
             String size) {
 
+        return listTransactions(
+                supplierId,
+                type,
+                status == null ? null : List.of(status),
+                null,
+                fromDate,
+                toDate,
+                page,
+                size);
+    }
+
+    public TransactionListResponse listTransactions(
+            Long supplierId,
+            TransactionType type,
+            List<TransactionStatus> statuses,
+            List<CustomerType> customerTypes,
+            LocalDate fromDate,
+            LocalDate toDate,
+            int page,
+            String size) {
+
         if (page < 0) {
             throw new IllegalArgumentException("page must be >= 0");
         }
@@ -93,23 +115,37 @@ public class TransactionService {
             throw new IllegalArgumentException(INVALID_SIZE_MESSAGE);
         }
 
+        List<TransactionStatus> resolvedStatuses = statuses == null || statuses.isEmpty()
+                ? List.of(TransactionStatus.values())
+                : List.copyOf(statuses);
+        List<CustomerType> resolvedCustomerTypes = customerTypes == null || customerTypes.isEmpty()
+                ? List.of(CustomerType.values())
+                : List.copyOf(customerTypes);
+        List<Boolean> customerTypeFlags = resolvedCustomerTypes.stream()
+                .map(customerType -> customerType == CustomerType.NEW)
+                .toList();
+
         Sort sort = Sort.by("fulfilmentDate").descending().and(Sort.by("id").descending());
         Pageable pageable;
         if (RESULT_COUNT_ALL.equals(size)) {
             // One page holding the entire filtered set; `page` is validated above but ignored.
-            int matchingCount = repository.findAllMatching(supplierId, type, status, fromDate, toDate).size();
+            int matchingCount = repository.findAllMatchingWithFilters(
+                    supplierId, type, resolvedStatuses, customerTypeFlags, TransactionType.ORDER, fromDate, toDate)
+                    .size();
             pageable = PageRequest.of(0, Math.max(1, matchingCount), sort);
         } else {
             pageable = PageRequest.of(page, Integer.parseInt(size), sort);
         }
-        Page<Transaction> pageResult = repository.findTransactions(
-                supplierId, type, status, fromDate, toDate, pageable);
+        Page<Transaction> pageResult = repository.findTransactionsWithFilters(
+                supplierId, type, resolvedStatuses, customerTypeFlags, TransactionType.ORDER,
+                fromDate, toDate, pageable);
 
         // Server-side running/closing balance over the FULL filtered set (chronological),
         // so it is never page-local and never derived from a partial page. Mirrors the
         // frontend's balanceImpact (PAYOUT/PAYIN reduce; FAILED payout no impact) so the
         // server total is honest and consistent with the client.
-        List<Transaction> all = repository.findAllMatching(supplierId, type, status, fromDate, toDate);
+        List<Transaction> all = repository.findAllMatchingWithFilters(
+                supplierId, type, resolvedStatuses, customerTypeFlags, TransactionType.ORDER, fromDate, toDate);
         Map<String, BigDecimal> runningBalances = new HashMap<>();
         BigDecimal running = BigDecimal.ZERO;
         for (Transaction t : all) {

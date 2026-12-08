@@ -9,6 +9,25 @@ export type TransactionStatus =
   | 'REFUNDED'
   | 'REVERSED';
 
+export const TRANSACTION_STATUSES: TransactionStatus[] = [
+  'COMPLETED',
+  'CANCELLED',
+  'FAILED',
+  'PAID',
+  'RECEIVED',
+  'REFUNDED',
+  'REVERSED',
+];
+
+export type TransactionCustomerType = 'NEW' | 'CURRENT';
+
+export const TRANSACTION_CUSTOMER_TYPES: TransactionCustomerType[] = ['NEW', 'CURRENT'];
+
+export type TransactionFilters = {
+  statuses: TransactionStatus[];
+  customerTypes: TransactionCustomerType[];
+};
+
 export type TransactionEntry = {
   id: string;
   type: TransactionType;
