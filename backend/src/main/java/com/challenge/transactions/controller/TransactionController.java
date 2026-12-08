@@ -21,7 +21,6 @@ import com.challenge.transactions.service.TransactionService;
 @RequestMapping("/api/suppliers/{supplierId}/transactions")
 public class TransactionController {
 
-    /** Default result count when the client omits `size`. */
     private static final String DEFAULT_SIZE = "10";
 
     private final TransactionService transactionService;
@@ -45,9 +44,6 @@ public class TransactionController {
         // service can reject unsupported values (400 via GlobalExceptionHandler).
         String resolvedSize = (size == null) ? DEFAULT_SIZE : size;
 
-        // `size` ("10", "20", "all") is validated by the service; invalid values surface as 400
-        // via GlobalExceptionHandler. Page metadata (`size`, `totalElements`, `totalPages`)
-        // reflects the selected result count.
         TransactionListResponse response = transactionService.listTransactions(
             supplierId, type, statuses, customerTypes, fromDate, toDate, page, resolvedSize);
 

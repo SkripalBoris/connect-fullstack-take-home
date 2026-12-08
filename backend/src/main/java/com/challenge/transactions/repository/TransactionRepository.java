@@ -15,16 +15,6 @@ import com.challenge.transactions.domain.Transaction;
 import com.challenge.transactions.domain.TransactionStatus;
 import com.challenge.transactions.domain.TransactionType;
 
-/**
- * Supplier-scoped transaction finder with pagination support.
- *
- * <p>{@link #findTransactions} keeps the same WHERE clause and {@code ORDER BY
- * fulfilmentDate DESC, id DESC}, accepts a {@link Pageable} (page &gt;= 0),
- * and is paired with an explicit {@code countQuery} for {@code totalElements}/&#8203;
- * {@code totalPages}. {@link #findAllMatching} returns the complete filtered set in
- * chronological order and is used only to compute the server-side running/closing balance
- * (never returned page-locally).
- */
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, String> {
 
@@ -116,8 +106,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, String
             @Param("orderType") TransactionType orderType,
             @Param("fromDate") LocalDate fromDate,
             @Param("toDate") LocalDate toDate);
-
-    Optional<Transaction> findBySourceId(String sourceId);
 
     Optional<Transaction> findByTransactionTypeAndSourceId(TransactionType transactionType, String sourceId);
 }

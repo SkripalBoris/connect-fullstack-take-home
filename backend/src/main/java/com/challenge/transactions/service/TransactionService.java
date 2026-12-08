@@ -24,19 +24,12 @@ import com.challenge.transactions.repository.TransactionRepository;
 @Service
 public class TransactionService {
 
-    /** Default result page size when the client omits `size`. */
     private static final int DEFAULT_PAGE_SIZE = 10;
 
-    /** Secondary result page size option (`size=20`). */
     private static final int SECONDARY_PAGE_SIZE = 20;
 
-    /**
-     * `size` value meaning "return the entire filtered set on a single page". Kept private;
-     * no external contract beyond the documented query values `10`, `20`, `all`.
-     */
     private static final String RESULT_COUNT_ALL = "all";
 
-    /** Rejection message for unsupported `size` values. */
     private static final String INVALID_SIZE_MESSAGE = "size must be 10, 20, or all";
 
     private final TransactionRepository repository;
@@ -45,14 +38,6 @@ public class TransactionService {
         this.repository = repository;
     }
 
-    /**
-     * Returns page {@code page} (0-based) of a supplier's transactions, ordered
-     * {@code fulfilmentDate DESC, id DESC}.
-     *
-     * @param size result count: {@code "10"}, {@code "20"}, or {@code "all"}; defaults to
-     *             {@code "10"} when omitted
-     * @param page zero-based page number; must be {@code >= 0}
-     */
     public TransactionListResponse listTransactions(
             Long supplierId,
             TransactionType type,
@@ -64,20 +49,7 @@ public class TransactionService {
                 String.valueOf(DEFAULT_PAGE_SIZE));
     }
 
-    /**
-     * Returns page {@code page} (0-based) of a supplier's transactions with a selectable
-     * result count.
-     *
-     * <p>Numeric sizes ({@code "10"}/{@code "20"}) use {@link PageRequest#of(int, int,
-     * org.springframework.data.domain.Sort)} and report the requested size. {@code "all"}
-     * returns the entire filtered set on one page (page is validated but ignored), reporting
-     * {@code size} as the actual content size, {@code totalPages} as 1 when non-empty and 0
-     * when empty.
-     *
-     * @param size result count: {@code "10"}, {@code "20"}, or {@code "all"}; any other value
-     *             (including blank) throws {@link IllegalArgumentException}
-     * @param page zero-based page number; must be {@code >= 0}; ignored for {@code "all"}
-     */
+    /** Accepts sizes 10, 20, and all; page is zero-based and ignored for all. */
     public TransactionListResponse listTransactions(
             Long supplierId,
             TransactionType type,
@@ -173,11 +145,7 @@ public class TransactionService {
                 || RESULT_COUNT_ALL.equals(size);
     }
 
-    /**
-     * Balance impact of a single transaction, mirroring the frontend's
-     * {@code balanceImpact}: PAYOUT/PAYIN reduce the balance; a FAILED payout never went
-     * through so it has no impact; everything else adds {@code netAmount}.
-     */
+    /** PAYOUT and PAYIN reduce balance; a failed payout has no impact. */
     private static BigDecimal balanceImpact(Transaction t) {
         BigDecimal net = t.getNetAmount() != null ? t.getNetAmount() : BigDecimal.ZERO;
         if (t.getTransactionType() == TransactionType.PAYOUT && t.getStatus() == TransactionStatus.FAILED) {

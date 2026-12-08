@@ -180,8 +180,8 @@ class TransactionServiceTest {
         assertThat(tx.getCreated()).isNotNull();
         assertThat(tx.getUpdated()).isNotNull();
 
-        assertThat(repository.findBySourceId("100")).isPresent();
-        assertThat(repository.findBySourceId("100").get().getId()).isEqualTo(tx.getId());
+        assertThat(repository.findByTransactionTypeAndSourceId(TransactionType.ORDER, "100"))
+                .hasValueSatisfying(saved -> assertThat(saved.getId()).isEqualTo(tx.getId()));
     }
 
     @Test
@@ -211,7 +211,8 @@ class TransactionServiceTest {
         assertThat(updated.getFulfilmentDate()).isEqualTo(LocalDate.parse("2024-04-01"));
         assertThat(updated.isNewCustomer()).isTrue();
 
-        assertThat(repository.findBySourceId("200")).hasValueSatisfying(t -> assertThat(t.getId()).isEqualTo(created.getId()));
+        assertThat(repository.findByTransactionTypeAndSourceId(TransactionType.ORDER, "200"))
+                .hasValueSatisfying(t -> assertThat(t.getId()).isEqualTo(created.getId()));
     }
 
     @Test
@@ -300,7 +301,7 @@ class TransactionServiceTest {
 
         assertThat(tx.getId()).isNotNull();
         assertThat(tx.getSourceId()).isNull();
-        assertThat(repository.findBySourceId(null))
+        assertThat(repository.findByTransactionTypeAndSourceId(TransactionType.ORDER, null))
                 .hasValueSatisfying(t -> assertThat(t.getId()).isEqualTo(tx.getId()));
     }
 

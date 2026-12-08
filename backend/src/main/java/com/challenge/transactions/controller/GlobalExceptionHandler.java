@@ -7,10 +7,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/**
- * Translates service-layer validation failures into HTTP 400 responses so the client
- * can distinguish a bad request (e.g. {@code page < 0}) from a server error.
- */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 

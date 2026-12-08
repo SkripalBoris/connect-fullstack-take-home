@@ -8,7 +8,6 @@ import type {
 
 const BASE_URL = '/api';
 
-/** Default page size for the paginated transaction endpoint. */
 export const TRANSACTIONS_PAGE_SIZE = 10;
 
 type FetchTransactionsParams = {
