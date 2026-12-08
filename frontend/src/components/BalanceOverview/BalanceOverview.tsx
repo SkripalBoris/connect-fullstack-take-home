@@ -31,6 +31,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
 
   // Never coerce missing data into an empty list: "no data" is not "no transactions".
   const transactions = data?.transactions;
+  const isBusy = isLoading || isFetching;
 
   const selectedTransaction = useMemo(
     () =>
@@ -163,9 +164,9 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
           tabIndex={-1}
         >
           <ErrorBoundary onRetry={handleRetry}>
-            {isLoading && <TransactionCardSkeleton count={3} />}
+            {isBusy && !isError && <TransactionCardSkeleton count={3} />}
 
-            {!isLoading && isError && (
+            {!isBusy && isError && (
               <div className={styles.state}>
                 <p>Failed to load transactions.</p>
                 <button
@@ -178,11 +179,11 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
               </div>
             )}
 
-            {!isLoading && !isError && transactions && transactions.length === 0 && (
+            {!isBusy && !isError && transactions && transactions.length === 0 && (
               <div className={styles.state}>No transactions found.</div>
             )}
 
-            {!isLoading && !isError && transactions && transactions.length > 0 && (
+            {!isBusy && !isError && transactions && transactions.length > 0 && (
               <TransactionsList
                 transactions={transactions}
                 onTransactionClick={handleTransactionClick}

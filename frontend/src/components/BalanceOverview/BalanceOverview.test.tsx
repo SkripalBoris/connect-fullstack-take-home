@@ -297,6 +297,27 @@ describe('BalanceOverview', () => {
     expect(region.getAttribute('aria-busy')).toBe('true');
   });
 
+  it('replaces the previous page with 3 skeleton cards while fetching a paginated result', () => {
+    useTransactionsState = {
+      data: okResponse({
+        page: 1,
+        transactions: [makeTransaction({ id: 'tx-prior', reference: 'REF-PRIOR' })],
+        totalElements: 25,
+        totalPages: 3,
+      }),
+      isFetching: true,
+    };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    const region = screen.getByRole('region', { name: 'Transaction results' });
+    expect(region.getAttribute('aria-busy')).toBe('true');
+    expect(screen.getAllByTestId('transaction-skeleton')).toHaveLength(3);
+    expect(screen.queryByText('REF-PRIOR')).toBeNull();
+    expect(screen.queryByText('No transactions found.')).toBeNull();
+    expect(screen.queryByText('Failed to load transactions.')).toBeNull();
+  });
+
   it('renders 3 decorative skeleton cards during loading and announces loading', () => {
     useTransactionsState = { isLoading: true, isFetching: true };
 
@@ -345,6 +366,16 @@ describe('BalanceOverview', () => {
     await user.click(getButtonByName('Retry'));
 
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not render skeleton cards when the request has failed', () => {
+    useTransactionsState = { isError: true };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    const region = screen.getByRole('region', { name: 'Transaction results' });
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+    expect(within(region).getByText('Failed to load transactions.')).toBeTruthy();
   });
 
   it('moves focus to the results region after paging', async () => {

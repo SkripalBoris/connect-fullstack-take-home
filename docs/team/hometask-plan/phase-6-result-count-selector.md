@@ -7,7 +7,7 @@
 ## Additional requested scope
 
 - **Number-of-results control:** `Number of results`; values **10**, **20**, **all**; default **10**; aligned right; slightly reduced label + control size; responsive/focus preserved.
-- **Initial loading:** replace plain loading text with **3 decorative skeleton transaction cards** while `isLoading`. Card-like icon/content/amount/badge placeholders; `aria-hidden`; no shimmer under `prefers-reduced-motion`; keep `aria-busy`, existing sr-only `aria-live` `Loading transactions.`; no skeleton announcements; no change to empty/error/data states.
+- **Initial + pagination loading:** replace plain loading text with **3 decorative skeleton transaction cards** while `isLoading` or `isFetching`. Hide previous results while fetching. Card-like icon/content/amount/badge placeholders; `aria-hidden`; no shimmer under `prefers-reduced-motion`; keep `aria-busy`, existing sr-only `aria-live`; no skeleton announcements; no change to empty/error/data states when idle. No pagination-window limiter.
 
 ## Current state
 
@@ -66,7 +66,7 @@ No browser / screen-reader / axe claims unless separately run. Build uses existi
 
 ### Actual verification
 
-- Frontend: **15 test files / 122 tests passed**; `npm run build`.
+- Frontend: **15 test files / 124 tests passed**; `npm run build`.
 - Backend: **47 tests passed**.
 - `git diff --check`.
 - No test cases/assertions removed or weakened; additive tests + call-shape updates for `size`.
