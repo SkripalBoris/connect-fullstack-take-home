@@ -32,13 +32,11 @@ function resolveTheme(theme: Theme): 'light' | 'dark' {
 
 function applyTheme(resolved: 'light' | 'dark'): void {
   const html = document.documentElement;
-  if (resolved === 'dark') {
-    html.setAttribute(DATA_THEME_ATTRIBUTE, 'dark');
-    html.style.colorScheme = 'dark';
-  } else {
-    html.removeAttribute(DATA_THEME_ATTRIBUTE);
-    html.style.colorScheme = 'light';
-  }
+  // Always write the resolved mode: removing the attribute for light would let
+  // `@media (prefers-color-scheme: dark)` keep dark tokens when the user has
+  // explicitly chosen light on a dark-OS device.
+  html.setAttribute(DATA_THEME_ATTRIBUTE, resolved);
+  html.style.colorScheme = resolved;
 }
 
 type ThemeContextType = {
@@ -59,14 +57,17 @@ const ThemeContext = createContext<ThemeContextType | null>(null);
  *
  * - `theme` is the user's stored choice ('light' | 'dark' | 'system'), default 'system'.
  * - `resolved` is the effective mode after applying 'system' → prefers-color-scheme.
- * - `data-theme="dark"` is set on `<html>` for dark mode (inline script in index.html
- *   applies it before React paints so there is no flash on reload).
- * - `forced-colors` and `prefers-color-scheme` media rules still apply when JavaScript
- *   is unavailable; a manual choice overrides them via the higher-specificity attribute.
+ * - `data-theme="dark|light"` is set on `<html>` for the resolved mode (the inline
+ *   script in index.html applies it before React paints so there is no flash on
+ *   reload, and an explicit light choice beats a dark OS preference).
+ * - `prefers-color-scheme` still applies for 'system' (and when JavaScript is
+ *   unavailable); a manual choice overrides it. OS `forced-colors` always wins.
  */
 export function ThemeProvider({ children }: { children: ReactNode }): JSX.Element {
   const [theme, setThemeState] = useState<Theme>(getStoredTheme);
-  const [resolved, setResolved] = useState<'light' | 'dark'>('light');
+  // Resolve on the first render too, so the toggle icon/pressed state match the
+  // pre-paint inline script instead of flashing the light state for one frame.
+  const [resolved, setResolved] = useState<'light' | 'dark'>(() => resolveTheme(theme));
 
   const setTheme = useCallback((next: Theme): void => {
     setThemeState(next);
@@ -74,12 +75,14 @@ export function ThemeProvider({ children }: { children: ReactNode }): JSX.Elemen
   }, []);
 
   useEffect(() => {
-    applyTheme(resolveTheme(theme));
-    setResolved(resolveTheme(theme));
+    const next = resolveTheme(theme);
+    applyTheme(next);
+    setResolved(next);
   }, [theme]);
 
   useEffect(() => {
-    if (theme !== 'system') return;
+    // matchMedia is unavailable in non-browser environments (SSR, old jsdom).
+    if (theme !== 'system' || typeof matchMedia === 'undefined') return;
     const media = matchMedia('(prefers-color-scheme: dark)');
     const handleChange = (): void => {
       const next = media.matches ? 'dark' : 'light';

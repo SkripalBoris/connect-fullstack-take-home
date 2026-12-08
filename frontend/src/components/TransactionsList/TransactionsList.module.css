@@ -64,9 +64,5 @@
   border-bottom: none;
 }
 
-/* Ensure pagination prev/next buttons announce their disabled state */
-.pagination .pageButton[disabled] {
-  aria-disabled: true;
-}
-
-
+/* Pagination styles live in BalanceOverview.module.css; disabled state is
+   exposed on the buttons themselves via `disabled` and `aria-disabled`. */

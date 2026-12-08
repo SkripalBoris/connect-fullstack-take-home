@@ -13,10 +13,11 @@ export function TransactionCard({ transaction, onClick }: TransactionCardProps) 
   const statusClass = getStatusClass(transaction.status);
   const isNegative = transaction.amount < 0;
   const detailText = transaction.reference || transaction.description;
-  const label = `${display.label}: ${formatCurrency(transaction.amount)}`;
 
   return (
-    <button type="button" className={styles.card} aria-label={label} onClick={() => onClick(transaction)}>
+    // No `aria-label`: the visible label, reference, amount and status together
+    // form the accessible name, so screen reader users get the same information.
+    <button type="button" className={styles.card} onClick={() => onClick(transaction)}>
       <span className={styles.icon} aria-hidden="true">
         {display.icon}
       </span>

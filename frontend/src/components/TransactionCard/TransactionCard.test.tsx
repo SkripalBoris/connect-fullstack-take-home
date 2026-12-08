@@ -70,4 +70,15 @@ describe('TransactionCard', () => {
 
     expect(screen.getByText('\uD83D\uDC87').getAttribute('aria-hidden')).toBe('true');
   });
+
+  it('exposes label, reference, amount and status in the button accessible name', () => {
+    render(
+      <TransactionCard
+        transaction={makeTransaction({ reference: 'REF-1', amount: 100, status: 'FAILED' })}
+        onClick={() => {}}
+      />,
+    );
+
+    expect(screen.getByRole('button')).toHaveAccessibleName('Appointment REF-1 €100.00 Failed');
+  });
 });

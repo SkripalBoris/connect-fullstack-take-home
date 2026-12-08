@@ -41,7 +41,8 @@ Branch `4-fix-ui-ux-a11y`. **Plan-only revision.** No app-code changes; no push;
   - light accent **muted petrol/teal / slate blue / deep olive / brass-neutral**; 
   - dark accent **soft teal or warm amber**, no `#bb86fc`. 
   - **Recommendation:** a calm "salon" palette: **warm neutral + petrol** rather than purple; **no purple, no AI gradient**. 
-- **Less AI-looked hygiene:** remove/replace `aria-hidden` **emoji icons** with simple `<svg aria-hidden="true">` or no icons; no bubbly purple shadows; no glassy gradients; flat hairline borders; restrained radii; **sentence-case**; real data; `formatCurrency` `EUR` honesty + **currency from data** follow-up (F9); no invented contrast. 
+- **Less AI-looked hygiene:** **keep original per-type icons** (user correction); `aria-hidden` decorative; **no SVG replacement**; no bubbly purple shadows; no glassy gradients; flat hairline borders; restrained radii; sentence-case; real data; `formatCurrency` `EUR` honesty + **currency from data** follow-up (F9); no invented contrast. 
+  - **Correction honesty:** earlier phase-4 note suggesting emoji→SVG/none conflicts; **user says keep original per-type icons**; actual restored `transactionCardUtils` **original emoji + `aria-hidden`**. **No purple still holds.** 
 - **Keep F1-F14, contrast, `forced-colors`, dark + light;** re-measure accent + hover + focus + badge + border **both modes + forced-colors + print**. 
 
 ### F-UX-6 Explain `it.todo` tests — why do we have them?

@@ -82,23 +82,6 @@ body {
   }
 }
 
-@media (forced-colors: active) {
-  :root {
-    --color-bg: Canvas;
-    --color-surface: Canvas;
-    --color-text-primary: CanvasText;
-    --color-text-secondary: GrayText;
-    --color-text-muted: GrayText;
-    --color-border: GrayText;
-    --color-accent: Highlight;
-    --color-accent-hover: HighlightText;
-  }
-  body {
-    -webkit-high-contrast: active;
-    high-contrast: active;
-  }
-}
-
 /* Dark mode when JavaScript is unavailable: follows prefers-color-scheme. */
 @media (prefers-color-scheme: dark) {
   :root {
@@ -137,4 +120,23 @@ body {
   --color-negative: #c62828;
   --color-accent: #246b6e;
   --color-accent-hover: #1d5a5d;
+}
+
+/* Last, so a user/system color scheme never overrides OS forced colors. */
+@media (forced-colors: active) {
+  :root,
+  [data-theme] {
+    --color-bg: Canvas;
+    --color-surface: Canvas;
+    --color-text-primary: CanvasText;
+    --color-text-secondary: GrayText;
+    --color-text-muted: GrayText;
+    --color-border: GrayText;
+    --color-accent: Highlight;
+    --color-accent-hover: HighlightText;
+  }
+  body {
+    -webkit-high-contrast: active;
+    high-contrast: active;
+  }
 }

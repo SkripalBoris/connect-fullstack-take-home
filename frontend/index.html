@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>Balance Overview</title>
     <!-- Applied before React paints so the stored theme shows without a flash. -->
@@ -17,10 +17,9 @@
             (stored === 'system' &&
               window.matchMedia &&
               window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (dark) {
-            document.documentElement.setAttribute('data-theme', 'dark');
-          }
-          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+          var resolved = dark ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', resolved);
+          document.documentElement.style.colorScheme = resolved;
         } catch (e) {
           // Fall back to system preferences and the @media rules.
         }

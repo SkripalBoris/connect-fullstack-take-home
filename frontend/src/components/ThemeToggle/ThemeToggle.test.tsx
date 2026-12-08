@@ -1,4 +1,4 @@
-import { render, renderHook, screen } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider, useTheme } from '../../theme/ThemeContext';
@@ -40,7 +40,7 @@ describe('ThemeToggle', () => {
 
     renderWithThemeProvider(<ThemeToggle />);
 
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.documentElement.dataset.theme).toBe('light');
 
     const toggle = screen.getByRole('button', { name: 'Theme' });
     await user.click(toggle);
@@ -51,13 +51,13 @@ describe('ThemeToggle', () => {
 
     await user.click(toggle);
 
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.documentElement.dataset.theme).toBe('light');
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
     expect(toggle).toHaveTextContent('System');
 
     await user.click(toggle);
 
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.documentElement.dataset.theme).toBe('light');
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
     expect(toggle).toHaveTextContent('Light');
   });
@@ -85,7 +85,63 @@ describe('ThemeToggle', () => {
 
     renderWithThemeProvider(<ThemeToggle />);
 
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(screen.getByRole('button', { name: 'Theme' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('resolves a stored system preference to dark and follows OS changes', () => {
+    localStorage.setItem('transaction-theme', 'system');
+    let onMediaChange: (() => void) | undefined;
+    const media = {
+      matches: true,
+      media: '(prefers-color-scheme: dark)',
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: (_event: string, handler: () => void) => {
+        onMediaChange = handler;
+      },
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    };
+    vi.spyOn(window, 'matchMedia').mockReturnValue(media as unknown as MediaQueryList);
+
+    renderWithThemeProvider(<ThemeToggle />);
+
+    const toggle = screen.getByRole('button', { name: 'Theme' });
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle).toHaveTextContent('System');
+
+    act(() => {
+      media.matches = false;
+      onMediaChange?.();
+    });
+
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('keeps an explicit light choice over a dark OS preference', () => {
+    localStorage.setItem('transaction-theme', 'light');
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('dark'),
+          media: query,
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+        }) as MediaQueryList,
+    );
+
+    renderWithThemeProvider(<ThemeToggle />);
+
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.documentElement.style.colorScheme).toBe('light');
     expect(screen.getByRole('button', { name: 'Theme' }).getAttribute('aria-pressed')).toBe('false');
   });
 

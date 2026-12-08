@@ -3,6 +3,7 @@
 .card {
   display: flex;
   align-items: center;
+  gap: var(--spacing-sm);
   background: var(--color-surface);
   border: none;
   width: 100%;
@@ -13,16 +14,16 @@
   padding: var(--spacing-sm);
   cursor: pointer;
   min-height: 48px;
+  /* Keep a focused card clear of the sticky pagination bar when the browser
+     scrolls it into view. */
+  scroll-margin-block: var(--spacing-md);
 }
 
+/* Inset outline: the date group clips overflow, so an outset ring would be
+   cut off at the list edges and the focus indicator could disappear. */
 .card:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: var(--spacing-xs);
-}
-
-.card:focus-visible .icon {
-  outline: 2px solid var(--color-accent);
-  outline-offset: var(--spacing-xs);
+  outline-offset: -2px;
 }
 
 .icon {
