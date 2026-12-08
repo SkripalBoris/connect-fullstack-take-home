@@ -1,8 +1,10 @@
 # Build output
 **/target/
+**/dist/
 
 # Dependencies
 **/node_modules/
+**/.devcontainer/
 
 # Next.js
 **/.next/
@@ -26,3 +28,5 @@
 
 # Logs
 *.log
+
+opencode.json

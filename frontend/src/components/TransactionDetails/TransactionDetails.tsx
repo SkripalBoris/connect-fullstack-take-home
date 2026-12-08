@@ -2,7 +2,7 @@ import type { TransactionEntry } from '../../types/transaction';
 import { formatCurrency } from '../BalanceOverview/balanceUtils';
 import { getTransactionDisplay, getStatusLabel, getStatusClass } from '../TransactionCard/transactionCardUtils';
 import styles from './TransactionDetails.module.css';
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 type TransactionDetailsProps = {
   transaction: TransactionEntry;
@@ -12,26 +12,56 @@ type TransactionDetailsProps = {
 export function TransactionDetails({ transaction, onClose }: TransactionDetailsProps) {
   const display = getTransactionDisplay(transaction.type, transaction.status);
   const statusClass = getStatusClass(transaction.status);
+  const titleId = useId();
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const previouslyFocused = document.activeElement;
+    closeButtonRef.current?.focus();
+
+    return () => {
+      if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
     };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
   return (
     <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.panel} onClick={(e) => e.stopPropagation()}>
+      <div
+        className={styles.panel}
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby={titleId}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className={styles.header}>
-          <p className={styles.title}>Transaction Details</p>
-          <span className={styles.closeBtn} onClick={onClose}>&times;</span>
+          <h2 id={titleId} className={styles.title}>Transaction Details</h2>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className={styles.closeBtn}
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <span aria-hidden="true">&times;</span>
+          </button>
         </div>
 
         <div className={styles.body}>
           <div className={styles.hero}>
-            <span className={styles.heroIcon}>{display.icon}</span>
+            <span className={styles.heroIcon} aria-hidden="true">{display.icon}</span>
             <span className={styles.heroLabel}>{display.label}</span>
             <span className={`${styles.heroBadge} ${styles[statusClass]}`}>
               {getStatusLabel(transaction.status)}
@@ -47,7 +77,11 @@ export function TransactionDetails({ transaction, onClose }: TransactionDetailsP
               <DetailRow label="Reference" value={transaction.reference} />
             )}
             <DetailRow label="Description" value={transaction.description} />
-            <DetailRow label="Date" value={transaction.fulfilmentDate ?? ''} />
+            <DetailRow
+              label="Date"
+              value={transaction.fulfilmentDate ?? ''}
+              dateTime={transaction.fulfilmentDate ?? undefined}
+            />
             <DetailRow label="Net Amount" value={formatCurrency(transaction.netAmount)} />
 
             {transaction.paymentMethod && (
@@ -77,11 +111,21 @@ export function TransactionDetails({ transaction, onClose }: TransactionDetailsP
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailRow({
+  label,
+  value,
+  dateTime,
+}: {
+  label: string;
+  value: string;
+  dateTime?: string;
+}) {
   return (
     <div className={styles.row}>
       <span className={styles.rowLabel}>{label}</span>
-      <span className={styles.rowValue}>{value}</span>
+      <span className={styles.rowValue} title={value}>
+        {dateTime && value ? <time dateTime={dateTime}>{value}</time> : value}
+      </span>
     </div>
   );
 }

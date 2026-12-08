@@ -4,6 +4,13 @@
   gap: var(--spacing-md);
 }
 
+.empty {
+  padding: var(--spacing-xl);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
 .dateGroup {
   background: var(--color-surface);
   border-radius: var(--radius-md);
@@ -15,8 +22,13 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: var(--color-bg);
+  gap: var(--spacing-sm);
+  /* Explicit per-theme token: keeps the header lighter than the page but
+     distinct from the card surface in light mode, and does not depend on
+     color-mix support. */
+  background: var(--color-surface-muted);
   border-bottom: 1px solid var(--color-border);
+  padding: var(--spacing-sm);
 }
 
 .dateLabel {
@@ -33,9 +45,28 @@
   color: var(--color-text-primary);
 }
 
+.dateTotalLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-right: var(--spacing-xs);
+}
+
 .cards {
   display: flex;
   flex-direction: column;
+  list-style: none;
 }
 
+.cards > li {
+  border-bottom: 1px solid var(--color-border);
+}
 
+.cards > li:last-child {
+  border-bottom: none;
+}
+
+/* Pagination styles live in BalanceOverview.module.css; disabled state is
+   exposed on the buttons themselves via `disabled` and `aria-disabled`. */

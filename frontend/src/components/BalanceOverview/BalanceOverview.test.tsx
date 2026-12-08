@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BalanceOverview } from './BalanceOverview';
@@ -45,7 +45,9 @@ function okResponse(overrides: Partial<TransactionListResponse> = {}): Transacti
 type UseTransactionsState = {
   data?: TransactionListResponse;
   isLoading?: boolean;
+  isFetching?: boolean;
   isError?: boolean;
+  refetch?: () => void;
 };
 
 let useTransactionsState: UseTransactionsState = {};
@@ -58,7 +60,9 @@ beforeEach(() => {
       ({
         data: useTransactionsState.data,
         isLoading: useTransactionsState.isLoading ?? false,
+        isFetching: useTransactionsState.isFetching ?? false,
         isError: useTransactionsState.isError ?? false,
+        refetch: useTransactionsState.refetch ?? vi.fn(),
       }) as unknown as ReturnType<typeof useTransactions>,
   );
 });
@@ -90,7 +94,7 @@ describe('BalanceOverview', () => {
     expect(getButtonByName('Go to page 3')).toBeTruthy();
   });
 
-  it('disables previous on the first page, the current page button, and keeps next enabled', () => {
+  it('disables previous on the first page, marks the current page aria-disabled, and keeps next enabled', () => {
     useTransactionsState = {
       data: okResponse({
         transactions: [makeTransaction({ id: 'tx-1', closingBalance: 150 })],
@@ -103,9 +107,14 @@ describe('BalanceOverview', () => {
 
     expect(getButtonByName('Previous page').disabled).toBe(true);
     expect(getButtonByName('Next page').disabled).toBe(false);
-    expect(getButtonByName('Go to page 1').disabled).toBe(true);
-    expect(getButtonByName('Go to page 2').disabled).toBe(false);
-    expect(getButtonByName('Go to page 3').disabled).toBe(false);
+
+    const currentPage = getButtonByName('Go to page 1');
+    expect(currentPage.disabled).toBe(false);
+    expect(currentPage.getAttribute('aria-disabled')).toBe('true');
+    expect(currentPage.getAttribute('aria-current')).toBe('page');
+
+    expect(getButtonByName('Go to page 2').getAttribute('aria-disabled')).toBe('false');
+    expect(getButtonByName('Go to page 3').getAttribute('aria-disabled')).toBe('false');
   });
 
   it('navigates with Next and Previous and moves aria-current accordingly', async () => {
@@ -125,14 +134,16 @@ describe('BalanceOverview', () => {
 
     expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 1);
     expect(getButtonByName('Go to page 2').getAttribute('aria-current')).toBe('page');
-    expect(getButtonByName('Go to page 2').disabled).toBe(true);
+    expect(getButtonByName('Go to page 2').getAttribute('aria-disabled')).toBe('true');
+    expect(getButtonByName('Go to page 2').disabled).toBe(false);
     expect(getButtonByName('Previous page').disabled).toBe(false);
 
     await user.click(getButtonByName('Previous page'));
 
     expect(mockedUseTransactions).toHaveBeenLastCalledWith(1001, 'all', 0);
     expect(getButtonByName('Go to page 1').getAttribute('aria-current')).toBe('page');
-    expect(getButtonByName('Go to page 1').disabled).toBe(true);
+    expect(getButtonByName('Go to page 1').getAttribute('aria-disabled')).toBe('true');
+    expect(getButtonByName('Go to page 1').disabled).toBe(false);
   });
 
   it('disables next on the last page', async () => {
@@ -225,5 +236,95 @@ describe('BalanceOverview', () => {
     await user.click(screen.getByText('REF-42'));
 
     expect(screen.getByText('Transaction Details')).toBeTruthy();
+  });
+
+  it('closes the details dialog on Escape', async () => {
+    const user = userEvent.setup();
+
+    useTransactionsState = {
+      data: okResponse({
+        transactions: [makeTransaction({ id: 'tx-1', reference: 'REF-1' })],
+        totalElements: 1,
+        totalPages: 1,
+      }),
+    };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    await user.click(screen.getByText('REF-1'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('marks the results region busy while a request is in flight', () => {
+    useTransactionsState = {
+      data: okResponse({
+        transactions: [makeTransaction()],
+        totalElements: 1,
+        totalPages: 1,
+      }),
+      isFetching: true,
+    };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    const region = screen.getByRole('region', { name: 'Transaction results' });
+    expect(region.getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('does not render the empty state when no data has resolved', () => {
+    useTransactionsState = {};
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    expect(screen.queryByText('No transactions found.')).toBeNull();
+  });
+
+  it('renders the empty state only when data resolves with no transactions', () => {
+    useTransactionsState = { data: okResponse() };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    const region = screen.getByRole('region', { name: 'Transaction results' });
+    expect(within(region).getByText('No transactions found.')).toBeTruthy();
+  });
+
+  it('shows an error state with a retry action instead of the empty state', async () => {
+    const user = userEvent.setup();
+    const refetch = vi.fn();
+    useTransactionsState = { isError: true, refetch };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    const region = screen.getByRole('region', { name: 'Transaction results' });
+    expect(within(region).getByText('Failed to load transactions.')).toBeTruthy();
+    expect(within(region).queryByText('No transactions found.')).toBeNull();
+
+    await user.click(getButtonByName('Retry'));
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves focus to the results region after paging', async () => {
+    const user = userEvent.setup();
+
+    useTransactionsState = {
+      data: okResponse({
+        transactions: [makeTransaction()],
+        totalElements: 25,
+        totalPages: 3,
+      }),
+    };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    await user.click(getButtonByName('Next page'));
+
+    expect(document.activeElement).toBe(
+      screen.getByRole('region', { name: 'Transaction results' }),
+    );
   });
 });

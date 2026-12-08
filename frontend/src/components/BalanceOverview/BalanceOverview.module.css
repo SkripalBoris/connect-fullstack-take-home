@@ -1,13 +1,28 @@
 .container {
   display: flex;
+  /* `.app` owns the viewport min-height; a second 100dvh here would push the
+     pagination below the fold and create a permanent vertical scrollbar. */
+  flex: 1;
   flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
 }
 
 .heading {
   font-size: 24px;
   font-weight: 700;
   color: var(--color-text-primary);
-  margin-bottom: var(--spacing-sm);
+  margin-bottom: 0;
+}
+
+.results {
+  flex: 1;
 }
 
 .state {
@@ -15,6 +30,39 @@
   padding: var(--spacing-xl);
   color: var(--color-text-muted);
   font-size: 14px;
+}
+
+.results:focus {
+  outline: none;
+}
+
+.results:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
+.retryButton {
+  margin-top: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-surface);
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.retryButton:hover {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+
+.retryButton:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
 }
 
 .srOnly {
@@ -32,10 +80,23 @@
 
 .pagination {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: var(--spacing-sm);
-  margin-top: var(--spacing-md);
+  /* `margin-top: auto` parks it at the viewport bottom on short pages;
+     `sticky` keeps it reachable while a long list scrolls. Not `fixed`, so it
+     stays in flow and is followed by nothing that it could cover permanently.
+     The opaque background stops cards from showing through while it is stuck. */
+  margin-top: auto;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex-shrink: 0;
+  background: var(--color-bg);
+  padding-top: var(--spacing-md);
+  padding-bottom: max(var(--spacing-sm), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
 }
 
 .pageButton {
@@ -73,6 +134,6 @@
   font-weight: 600;
 }
 
-.pageButton.activePage:disabled {
+.pageButton.activePage[aria-disabled='true'] {
   opacity: 1;
 }

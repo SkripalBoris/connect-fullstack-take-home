@@ -2,11 +2,37 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
     <title>Balance Overview</title>
+    <!-- Applied before React paints so the stored theme shows without a flash. -->
+    <script>
+      (function () {
+        'use strict';
+        var STORAGE_KEY = 'transaction-theme';
+        try {
+          var stored = localStorage.getItem(STORAGE_KEY) || 'system';
+          var dark =
+            stored === 'dark' ||
+            (stored === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var resolved = dark ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', resolved);
+          document.documentElement.style.colorScheme = resolved;
+        } catch (e) {
+          // Fall back to system preferences and the @media rules.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #fafafa; color: #1a1a1a; display: flex; align-items: center; justify-content: center; font-family: sans-serif;">
+        JavaScript is disabled. Please enable JavaScript to view the app.
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

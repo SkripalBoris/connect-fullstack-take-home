@@ -1,19 +1,21 @@
 :root {
-  --color-bg: #f5f5f5;
+  /* Light hierarchy: page < muted header < surface. */
+  --color-bg: #fafafa;
   --color-surface: #ffffff;
+  --color-surface-muted: #f7f7f7;
   --color-text-primary: #1a1a1a;
   --color-text-secondary: #666666;
-  --color-text-muted: #999999;
-  --color-border: #e0e0e0;
-  --color-accent: #4a90d9;
-  --color-accent-hover: #3a7bc8;
+  --color-text-muted: #656565;
+  --color-border: #6b6b6b;
+  --color-accent: #246b6e;
+  --color-accent-hover: #1d5a5d;
   --color-positive: #2e7d32;
   --color-negative: #c62828;
   --color-warning: #f57f17;
   --color-badge-completed: #e8f5e9;
   --color-badge-completed-text: #2e7d32;
   --color-badge-cancelled: #fff3e0;
-  --color-badge-cancelled-text: #e65100;
+  --color-badge-cancelled-text: #b34700;
   --color-badge-failed: #ffebee;
   --color-badge-failed-text: #c62828;
   --color-badge-paid: #e3f2fd;
@@ -22,8 +24,8 @@
   --color-badge-received-text: #2e7d32;
   --color-badge-refunded: #fce4ec;
   --color-badge-refunded-text: #ad1457;
-  --color-badge-reversed: #f3e5f5;
-  --color-badge-reversed-text: #6a1b9a;
+  --color-badge-reversed: #ececec;
+  --color-badge-reversed-text: #3a3a3a;
   --spacing-xs: 4px;
   --spacing-sm: 8px;
   --spacing-md: 16px;
@@ -35,6 +37,7 @@
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light dark;
 }
 
 *,
@@ -54,6 +57,92 @@ body {
 }
 
 .app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
   max-width: 800px;
-  margin: 0 auto;
+  margin-inline: auto;
+  padding-block: var(--spacing-lg);
+  padding-inline: var(--spacing-md);
+}
+
+@media (max-width: 420px) {
+  .app {
+    padding-inline: var(--spacing-sm);
+    padding-block: var(--spacing-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Dark mode when JavaScript is unavailable: follows prefers-color-scheme. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #121212;
+    --color-surface: #1e1e1e;
+    --color-surface-muted: #2a2a2a;
+    --color-text-primary: #e0e0e0;
+    --color-text-secondary: #a0a0a0;
+    --color-text-muted: #8a8a8a;
+    --color-border: #8a8a8a;
+    --color-negative: #ef5350;
+    --color-accent: #237a6e;
+    --color-accent-hover: #1d655d;
+  }
+}
+
+/* Manual theme override: wins over the media query above via [data-theme]. */
+[data-theme="dark"] {
+  --color-bg: #121212;
+  --color-surface: #1e1e1e;
+  --color-surface-muted: #2a2a2a;
+  --color-text-primary: #e0e0e0;
+  --color-text-secondary: #a0a0a0;
+  --color-text-muted: #8a8a8a;
+  --color-border: #8a8a8a;
+  --color-negative: #ef5350;
+  --color-accent: #237a6e;
+  --color-accent-hover: #1d655d;
+}
+
+[data-theme="light"] {
+  --color-bg: #fafafa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f7f7f7;
+  --color-text-primary: #1a1a1a;
+  --color-text-secondary: #666666;
+  --color-text-muted: #656565;
+  --color-border: #6b6b6b;
+  --color-negative: #c62828;
+  --color-accent: #246b6e;
+  --color-accent-hover: #1d5a5d;
+}
+
+/* Last, so a user/system color scheme never overrides OS forced colors. */
+@media (forced-colors: active) {
+  :root,
+  [data-theme] {
+    --color-bg: Canvas;
+    --color-surface: Canvas;
+    --color-surface-muted: Canvas;
+    --color-text-primary: CanvasText;
+    --color-text-secondary: GrayText;
+    --color-text-muted: GrayText;
+    --color-border: GrayText;
+    --color-accent: Highlight;
+    --color-accent-hover: HighlightText;
+  }
+  body {
+    -webkit-high-contrast: active;
+    high-contrast: active;
+  }
 }

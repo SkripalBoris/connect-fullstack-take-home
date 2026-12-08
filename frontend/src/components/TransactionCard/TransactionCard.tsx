@@ -12,24 +12,29 @@ export function TransactionCard({ transaction, onClick }: TransactionCardProps) 
   const display = getTransactionDisplay(transaction.type, transaction.status);
   const statusClass = getStatusClass(transaction.status);
   const isNegative = transaction.amount < 0;
+  const detailText = transaction.reference || transaction.description;
 
   return (
-    <div className={styles.card} onClick={() => onClick(transaction)}>
-      <div className={styles.icon}>{display.icon}</div>
-      <div className={styles.content}>
-        <div className={styles.label}>{display.label}</div>
-        <div className={styles.detail}>
-          {transaction.reference || transaction.description}
-        </div>
-      </div>
-      <div className={styles.right}>
-        <div className={`${styles.amount} ${isNegative ? styles.negative : ''}`}>
+    // No `aria-label`: the visible label, reference, amount and status together
+    // form the accessible name, so screen reader users get the same information.
+    <button type="button" className={styles.card} onClick={() => onClick(transaction)}>
+      <span className={styles.icon} aria-hidden="true">
+        {display.icon}
+      </span>
+      <span className={styles.content}>
+        <span className={styles.label}>{display.label}</span>
+        <span className={styles.detail} title={detailText}>
+          {detailText}
+        </span>
+      </span>
+      <span className={styles.right}>
+        <span className={`${styles.amount} ${isNegative ? styles.negative : ''}`}>
           {formatCurrency(transaction.amount)}
-        </div>
+        </span>
         <span className={`${styles.badge} ${styles[statusClass]}`}>
           {getStatusLabel(transaction.status)}
         </span>
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }

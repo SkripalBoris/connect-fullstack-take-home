@@ -13,6 +13,7 @@
    - **[phase-2-fix-webhook-upsert.md](phase-2-fix-webhook-upsert.md)** — **fix deliberate bug + update tests** (**U2**). 
    - **[phase-3-add-pagination.md](phase-3-add-pagination.md)** — **add pagination + update tests** (**U1**; offset+metadata; size10; explicit controls; closing-balance; null; index). 
    - **[phase-4-fix-ui-ux-a11y.md](phase-4-fix-ui-ux-a11y.md)** — **fix UI + UX + a11y + update tests** (F1–F14 + paddings; contrast measured). 
+   - **[phase-4-user-feedback.md](phase-4-user-feedback.md)** — **user follow-ups plan-update** (not implemented): theme toggle; pinned pagination + stability; main + side-panel margins; **no purple + less AI-looked**; **`it.todo` explanation + actual 2**; `4-followup`. 
 4. **[99-considerations-future.md](99-considerations-future.md)** — **considerations + future improvements** (doc committed in `0-docs`; items discussed after implementation, not committed to).
 
 ## Order + branches (user-set; no `team/`)
