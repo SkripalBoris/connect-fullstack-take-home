@@ -2,23 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { TransactionCard } from './TransactionCard';
-import type { TransactionEntry } from '../../types/transaction';
-
-function makeTransaction(overrides: Partial<TransactionEntry> = {}): TransactionEntry {
-  return {
-    id: 'tx-1',
-    type: 'ORDER',
-    referenceId: 'ref-1',
-    description: 'Test transaction',
-    amount: 100,
-    netAmount: 100,
-    feeAmount: 0,
-    status: 'COMPLETED',
-    fulfilmentDate: '2026-12-06',
-    closingBalance: 0,
-    ...overrides,
-  };
-}
+import { makeTransaction } from '../../test/mock-factories/transaction-mock-factory';
 
 describe('TransactionCard', () => {
   it('renders the display label, reference and formatted amount', () => {

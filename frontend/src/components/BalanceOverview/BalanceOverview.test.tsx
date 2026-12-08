@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BalanceOverview } from './BalanceOverview';
 import { useTransactions } from '../../hooks/useTransactions';
-import type { TransactionEntry, TransactionListResponse } from '../../types/transaction';
+import type { TransactionListResponse } from '../../types/transaction';
+import { makeTransaction } from '../../test/mock-factories/transaction-mock-factory';
 
 vi.mock('../../hooks/useTransactions', () => ({
   useTransactions: vi.fn(),
@@ -13,22 +14,6 @@ const mockedUseTransactions = vi.mocked(useTransactions);
 
 function getButtonByName(name: string): HTMLButtonElement {
   return screen.getByRole<HTMLButtonElement>('button', { name });
-}
-
-function makeTransaction(overrides: Partial<TransactionEntry> = {}): TransactionEntry {
-  return {
-    id: 'tx-1',
-    type: 'ORDER',
-    referenceId: 'ref-1',
-    description: 'Test transaction',
-    amount: 100,
-    netAmount: 100,
-    feeAmount: 0,
-    status: 'COMPLETED',
-    fulfilmentDate: '2026-12-06',
-    closingBalance: 150,
-    ...overrides,
-  };
 }
 
 function okResponse(overrides: Partial<TransactionListResponse> = {}): TransactionListResponse {

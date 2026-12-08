@@ -3,27 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { TransactionDetails } from './TransactionDetails';
-import type { TransactionEntry } from '../../types/transaction';
-
-function makeTransaction(overrides: Partial<TransactionEntry> = {}): TransactionEntry {
-  return {
-    id: 'tx-1',
-    type: 'ORDER',
-    referenceId: 'ref-1',
-    description: 'Test transaction',
-    amount: 42,
-    netAmount: 35.7,
-    feeAmount: 0,
-    status: 'COMPLETED',
-    fulfilmentDate: '2026-12-06',
-    closingBalance: 0,
-    ...overrides,
-  };
-}
+import { makeTransaction } from '../../test/mock-factories/transaction-mock-factory';
 
 describe('TransactionDetails', () => {
   it('renders the transaction details', () => {
-    render(<TransactionDetails transaction={makeTransaction({ reference: 'REF-9' })} onClose={() => {}} />);
+    render(<TransactionDetails transaction={makeTransaction({ reference: 'REF-9', netAmount: 35.7 })} onClose={() => {}} />);
 
     expect(screen.getByText('Transaction Details')).toBeTruthy();
     expect(screen.getByText('REF-9')).toBeTruthy();
