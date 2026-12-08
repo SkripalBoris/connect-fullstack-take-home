@@ -48,7 +48,7 @@ Add a **Filters** button beside the existing `DateRangePicker`. It opens a right
 - Multiple choices can be enabled simultaneously; Apply updates the server result and resets pagination.
 - Both selectors have visible labels, and options/selected values are plain text with compact typography.
 - An empty filter state sends no `status` or `customerType` parameters and returns the unfiltered set for those groups.
-- Existing type tabs, date filtering, pagination, result count, closing balances, and single `status` requests continue to work.
+- Existing type tabs, date filtering, fixed-ten pagination, closing balances, and single `status` requests continue to work.
 - Backend page results, totals, and closing balances use the same filter semantics; customer filtering leaves non-order transactions visible.
 - Focus, keyboard dismissal, outside click, and responsive layout are verified by tests and a browser check.
 

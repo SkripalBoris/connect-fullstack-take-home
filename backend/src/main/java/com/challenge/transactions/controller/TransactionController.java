@@ -21,8 +21,6 @@ import com.challenge.transactions.service.TransactionService;
 @RequestMapping("/api/suppliers/{supplierId}/transactions")
 public class TransactionController {
 
-    private static final String DEFAULT_SIZE = "10";
-
     private final TransactionService transactionService;
 
     public TransactionController(TransactionService transactionService) {
@@ -37,15 +35,10 @@ public class TransactionController {
             @RequestParam(name = "customerType", required = false) List<CustomerType> customerTypes,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(required = false) String size) {
-
-        // Absent `size` defaults to "10"; an empty/explicit `size` is passed through so the
-        // service can reject unsupported values (400 via GlobalExceptionHandler).
-        String resolvedSize = (size == null) ? DEFAULT_SIZE : size;
+            @RequestParam(defaultValue = "0") int page) {
 
         TransactionListResponse response = transactionService.listTransactions(
-            supplierId, type, statuses, customerTypes, fromDate, toDate, page, resolvedSize);
+                supplierId, type, statuses, customerTypes, fromDate, toDate, page);
 
         return ResponseEntity.ok(response);
     }

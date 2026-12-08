@@ -4,6 +4,8 @@
 **Requested:** selector below filters; options **10**, **20**, **all**; implement client + server; new branch; no push.
 **Scope:** result count only; no unrelated redesign or query changes. QA deprioritized by user; still run available test/build checks.
 
+**Current outcome:** The result-count selector and `size=20|all` request support have since been removed to satisfy the README's strict maximum of 10 transactions per response. Page navigation remains the way to access the complete result set. Skeleton loading and pagination behavior remain.
+
 ## Additional requested scope
 
 - **Number-of-results control:** `Number of results`; values **10**, **20**, **all**; default **10**; aligned right; slightly reduced label + control size; responsive/focus preserved.
