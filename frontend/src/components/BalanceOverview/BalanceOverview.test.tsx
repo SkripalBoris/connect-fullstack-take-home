@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BalanceOverview } from './BalanceOverview';
@@ -297,7 +297,8 @@ describe('BalanceOverview', () => {
     expect(region.getAttribute('aria-busy')).toBe('true');
   });
 
-  it('replaces the previous page with 3 skeleton cards while fetching a paginated result', () => {
+  it('replaces the previous page with 3 skeleton cards after 500ms while fetching a paginated result', () => {
+    vi.useFakeTimers();
     useTransactionsState = {
       data: okResponse({
         page: 1,
@@ -312,10 +313,144 @@ describe('BalanceOverview', () => {
 
     const region = screen.getByRole('region', { name: 'Transaction results' });
     expect(region.getAttribute('aria-busy')).toBe('true');
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+    expect(screen.getByText('REF-PRIOR')).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(region.getAttribute('aria-busy')).toBe('true');
     expect(screen.getAllByTestId('transaction-skeleton')).toHaveLength(3);
     expect(screen.queryByText('REF-PRIOR')).toBeNull();
     expect(screen.queryByText('No transactions found.')).toBeNull();
     expect(screen.queryByText('Failed to load transactions.')).toBeNull();
+  });
+
+  it('keeps previous data without skeletons when the fetch resolves before the delay', () => {
+    vi.useFakeTimers();
+    useTransactionsState = {
+      data: okResponse({
+        transactions: [makeTransaction({ id: 'tx-prior', reference: 'REF-PRIOR' })],
+        totalElements: 25,
+        totalPages: 3,
+      }),
+      isFetching: true,
+    };
+
+    const { rerender } = render(<BalanceOverview supplierId={1001} />);
+
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+    expect(screen.getByText('REF-PRIOR')).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(499);
+    });
+
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+    expect(screen.getByText('REF-PRIOR')).toBeTruthy();
+
+    useTransactionsState = {
+      data: okResponse({
+        transactions: [makeTransaction({ id: 'tx-new', reference: 'REF-NEW' })],
+        totalElements: 25,
+        totalPages: 3,
+      }),
+      isFetching: false,
+    };
+    rerender(<BalanceOverview supplierId={1001} />);
+
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+    expect(screen.queryByText('REF-PRIOR')).toBeNull();
+    expect(screen.getByText('REF-NEW')).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+    expect(screen.getByText('REF-NEW')).toBeTruthy();
+  });
+
+  it('shows skeletons only at the 500ms boundary of a slow fetch', () => {
+    vi.useFakeTimers();
+    useTransactionsState = {
+      data: okResponse({
+        transactions: [makeTransaction({ id: 'tx-prior', reference: 'REF-PRIOR' })],
+        totalElements: 25,
+        totalPages: 3,
+      }),
+      isFetching: true,
+    };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    act(() => {
+      vi.advanceTimersByTime(499);
+    });
+
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+    expect(screen.getByText('REF-PRIOR')).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    expect(screen.getAllByTestId('transaction-skeleton')).toHaveLength(3);
+    expect(screen.queryByText('REF-PRIOR')).toBeNull();
+  });
+
+  it('shows previous data, then skeletons after 500ms, then the updated data when the fetch completes', () => {
+    vi.useFakeTimers();
+    useTransactionsState = {
+      data: okResponse({
+        page: 1,
+        transactions: [makeTransaction({ id: 'tx-prior', reference: 'REF-PRIOR' })],
+        totalElements: 25,
+        totalPages: 3,
+      }),
+      isFetching: true,
+    };
+
+    const { rerender } = render(<BalanceOverview supplierId={1001} />);
+
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+    expect(screen.getByText('REF-PRIOR')).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(screen.getAllByTestId('transaction-skeleton')).toHaveLength(3);
+    expect(screen.queryByText('REF-PRIOR')).toBeNull();
+
+    useTransactionsState = {
+      data: okResponse({
+        page: 1,
+        transactions: [makeTransaction({ id: 'tx-new', reference: 'REF-NEW' })],
+        totalElements: 25,
+        totalPages: 3,
+      }),
+      isFetching: false,
+    };
+    rerender(<BalanceOverview supplierId={1001} />);
+
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+    expect(screen.queryByText('REF-PRIOR')).toBeNull();
+    expect(screen.getByText('REF-NEW')).toBeTruthy();
+  });
+
+  it('does not show skeletons after the delay when the request has failed', () => {
+    vi.useFakeTimers();
+    useTransactionsState = { isError: true, isFetching: true };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
   });
 
   it('renders 3 decorative skeleton cards during loading and announces loading', () => {

@@ -14,11 +14,14 @@ type BalanceOverviewProps = {
   supplierId: number;
 };
 
+const SKELETON_DELAY_MS = 500;
+
 export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   const [filter, setFilter] = useState<TransactionFilter>('all');
   const [page, setPage] = useState(0);
   const [resultCount, setResultCount] = useState<TransactionResultCount>(10);
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
+  const [showSlowFetching, setShowSlowFetching] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
 
@@ -32,6 +35,23 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   // Never coerce missing data into an empty list: "no data" is not "no transactions".
   const transactions = data?.transactions;
   const isBusy = isLoading || isFetching;
+
+  // Only show skeletons for slow background fetches. Fast ones keep the
+  // previous data on screen and switch directly to the new state, avoiding a
+  // skeleton flash. Initial loading shows skeletons immediately.
+  useEffect(() => {
+    if (!isFetching || isLoading) {
+      setShowSlowFetching(false);
+      return;
+    }
+    const timeout = setTimeout(() => setShowSlowFetching(true), SKELETON_DELAY_MS);
+    return () => {
+      clearTimeout(timeout);
+      setShowSlowFetching(false);
+    };
+  }, [isFetching, isLoading]);
+
+  const showSkeleton = !isError && (isLoading || showSlowFetching);
 
   const selectedTransaction = useMemo(
     () =>
@@ -164,7 +184,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
           tabIndex={-1}
         >
           <ErrorBoundary onRetry={handleRetry}>
-            {isBusy && !isError && <TransactionCardSkeleton count={3} />}
+            {showSkeleton && <TransactionCardSkeleton count={3} />}
 
             {!isBusy && isError && (
               <div className={styles.state}>
@@ -183,7 +203,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
               <div className={styles.state}>No transactions found.</div>
             )}
 
-            {!isBusy && !isError && transactions && transactions.length > 0 && (
+            {!showSkeleton && !isError && transactions && transactions.length > 0 && (
               <TransactionsList
                 transactions={transactions}
                 onTransactionClick={handleTransactionClick}
