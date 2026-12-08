@@ -13,9 +13,10 @@ export function TransactionCard({ transaction, onClick }: TransactionCardProps) 
   const statusClass = getStatusClass(transaction.status);
   const isNegative = transaction.amount < 0;
   const detailText = transaction.reference || transaction.description;
+  const label = `${display.label}: ${formatCurrency(transaction.amount)}`;
 
   return (
-    <button type="button" className={styles.card} onClick={() => onClick(transaction)}>
+    <button type="button" className={styles.card} aria-label={label} onClick={() => onClick(transaction)}>
       <span className={styles.icon} aria-hidden="true">
         {display.icon}
       </span>

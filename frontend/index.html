@@ -5,6 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>Balance Overview</title>
+    <!-- Applied before React paints so the stored theme shows without a flash. -->
+    <script>
+      (function () {
+        'use strict';
+        var STORAGE_KEY = 'transaction-theme';
+        try {
+          var stored = localStorage.getItem(STORAGE_KEY) || 'system';
+          var dark =
+            stored === 'dark' ||
+            (stored === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (e) {
+          // Fall back to system preferences and the @media rules.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

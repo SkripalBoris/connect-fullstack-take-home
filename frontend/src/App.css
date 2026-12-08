@@ -5,8 +5,8 @@
   --color-text-secondary: #666666;
   --color-text-muted: #656565;
   --color-border: #6b6b6b;
-  --color-accent: #2f6fb0;
-  --color-accent-hover: #265d94;
+  --color-accent: #246b6e;
+  --color-accent-hover: #1d5a5d;
   --color-positive: #2e7d32;
   --color-negative: #c62828;
   --color-warning: #f57f17;
@@ -22,8 +22,8 @@
   --color-badge-received-text: #2e7d32;
   --color-badge-refunded: #fce4ec;
   --color-badge-refunded-text: #ad1457;
-  --color-badge-reversed: #f3e5f5;
-  --color-badge-reversed-text: #6a1b9a;
+  --color-badge-reversed: #ececec;
+  --color-badge-reversed-text: #3a3a3a;
   --spacing-xs: 4px;
   --spacing-sm: 8px;
   --spacing-md: 16px;
@@ -55,13 +55,20 @@ body {
 }
 
 .app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
   max-width: 800px;
-  margin: 0 auto;
+  margin-inline: auto;
+  padding-block: var(--spacing-lg);
+  padding-inline: var(--spacing-md);
 }
 
 @media (max-width: 420px) {
   .app {
-    padding: var(--spacing-md);
+    padding-inline: var(--spacing-sm);
+    padding-block: var(--spacing-md);
   }
 }
 
@@ -92,6 +99,7 @@ body {
   }
 }
 
+/* Dark mode when JavaScript is unavailable: follows prefers-color-scheme. */
 @media (prefers-color-scheme: dark) {
   :root {
     --color-bg: #121212;
@@ -101,7 +109,32 @@ body {
     --color-text-muted: #8a8a8a;
     --color-border: #8a8a8a;
     --color-negative: #ef5350;
-    --color-accent: #bb86fc;
-    --color-accent-hover: #a479fc;
+    --color-accent: #237a6e;
+    --color-accent-hover: #1d655d;
   }
+}
+
+/* Manual theme override: wins over the media query above via [data-theme]. */
+[data-theme="dark"] {
+  --color-bg: #121212;
+  --color-surface: #1e1e1e;
+  --color-text-primary: #e0e0e0;
+  --color-text-secondary: #a0a0a0;
+  --color-text-muted: #8a8a8a;
+  --color-border: #8a8a8a;
+  --color-negative: #ef5350;
+  --color-accent: #237a6e;
+  --color-accent-hover: #1d655d;
+}
+
+[data-theme="light"] {
+  --color-bg: #f5f5f5;
+  --color-surface: #ffffff;
+  --color-text-primary: #1a1a1a;
+  --color-text-secondary: #666666;
+  --color-text-muted: #656565;
+  --color-border: #6b6b6b;
+  --color-negative: #c62828;
+  --color-accent: #246b6e;
+  --color-accent-hover: #1d5a5d;
 }

@@ -238,7 +238,7 @@ describe('BalanceOverview', () => {
     expect(screen.getByText('Transaction Details')).toBeTruthy();
   });
 
-  it('makes the page content inert while the details dialog is open', async () => {
+  it('closes the details dialog on Escape', async () => {
     const user = userEvent.setup();
 
     useTransactionsState = {
@@ -251,20 +251,12 @@ describe('BalanceOverview', () => {
 
     render(<BalanceOverview supplierId={1001} />);
 
-    const region = screen.getByRole('region', { name: 'Transaction results' });
-    expect(region.closest('[inert]')).toBeNull();
-
     await user.click(screen.getByText('REF-1'));
-
-    const dialog = screen.getByRole('dialog');
-    const inertContainer = region.closest('[inert]');
-    expect(inertContainer).not.toBeNull();
-    expect(inertContainer?.contains(dialog)).toBe(false);
+    expect(screen.getByRole('dialog')).toBeTruthy();
 
     await user.keyboard('{Escape}');
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(region.closest('[inert]')).toBeNull();
   });
 
   it('marks the results region busy while a request is in flight', () => {

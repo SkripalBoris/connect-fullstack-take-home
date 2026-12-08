@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TransactionEntry, TransactionFilter } from '../../types/transaction';
 import { useTransactions } from '../../hooks/useTransactions';
 import { TRANSACTIONS_PAGE_SIZE } from '../../api/transactions';
 import { FilterTabs } from '../FilterTabs/FilterTabs';
 import { TransactionsList } from '../TransactionsList/TransactionsList';
 import { TransactionDetails } from '../TransactionDetails/TransactionDetails';
+import { ThemeToggle } from '../ThemeToggle/ThemeToggle';
 import { ErrorBoundary } from './ErrorBoundary';
 import styles from './BalanceOverview.module.css';
 
@@ -16,7 +17,6 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   const [filter, setFilter] = useState<TransactionFilter>('all');
   const [page, setPage] = useState(0);
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
 
@@ -42,23 +42,6 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     pendingFocusRef.current = false;
     resultsRef.current?.focus();
   }, [page, isFetching]);
-
-  // Keep the page behind the modal out of the tab order and the accessibility
-  // tree while it is open. useLayoutEffect removes `inert` before the dialog's
-  // passive-effect cleanup restores focus to the trigger.
-  const isDetailsOpen = selectedTransaction !== null;
-  useLayoutEffect(() => {
-    const content = contentRef.current;
-    if (!content) return;
-
-    if (isDetailsOpen) {
-      content.setAttribute('inert', '');
-    } else {
-      content.removeAttribute('inert');
-    }
-
-    return () => content.removeAttribute('inert');
-  }, [isDetailsOpen]);
 
   const handleFilterChange = useCallback((nextFilter: TransactionFilter) => {
     setFilter(nextFilter);
@@ -97,8 +80,17 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   const pageSize = data ? data.size : TRANSACTIONS_PAGE_SIZE;
   const currentPage = data ? data.page : page;
   const visibleCount = transactions ? transactions.length : 0;
+
   const isPrevDisabled = page <= 0;
   const isNextDisabled = !data || page >= totalPages - 1;
+
+  // Clamp a stale page (for example after a filter removed pages) to the last
+  // available page instead of requesting an out-of-range page.
+  useEffect(() => {
+    if (data && totalPages > 0 && page >= totalPages) {
+      setPage(totalPages - 1);
+    }
+  }, [data, page, totalPages]);
 
   let liveMessage: string;
   if (isLoading) {
@@ -124,8 +116,11 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
 
   return (
     <>
-      <div ref={contentRef} className={styles.container}>
-        <h1 className={styles.heading}>Balance Overview</h1>
+      <div className={styles.container}>
+        <div className={styles.header}>
+          <h1 className={styles.heading}>Balance Overview</h1>
+          <ThemeToggle />
+        </div>
 
         <FilterTabs activeFilter={filter} onFilterChange={handleFilterChange} />
 
@@ -178,6 +173,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
               onClick={goToPreviousPage}
               disabled={isPrevDisabled}
               aria-label="Previous page"
+              aria-disabled={isPrevDisabled}
             >
               &lsaquo;
             </button>
@@ -202,6 +198,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
               onClick={goToNextPage}
               disabled={isNextDisabled}
               aria-label="Next page"
+              aria-disabled={isNextDisabled}
             >
               &rsaquo;
             </button>

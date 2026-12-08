@@ -9,20 +9,10 @@ type TransactionDetailsProps = {
   onClose: () => void;
 };
 
-const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
-
 export function TransactionDetails({ transaction, onClose }: TransactionDetailsProps) {
   const display = getTransactionDisplay(transaction.type, transaction.status);
   const statusClass = getStatusClass(transaction.status);
   const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -40,31 +30,6 @@ export function TransactionDetails({ transaction, onClose }: TransactionDetailsP
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
-        return;
-      }
-
-      if (event.key !== 'Tab' || !panelRef.current) return;
-
-      const panel = panelRef.current;
-      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-
-      if (focusable.length === 0) {
-        event.preventDefault();
-        panel.focus();
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-      const isInside = active instanceof HTMLElement && panel.contains(active);
-
-      if (event.shiftKey && (active === first || !isInside)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (active === last || !isInside)) {
-        event.preventDefault();
-        first.focus();
       }
     };
 
@@ -75,12 +40,10 @@ export function TransactionDetails({ transaction, onClose }: TransactionDetailsP
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div
-        ref={panelRef}
         className={styles.panel}
         role="dialog"
-        aria-modal="true"
+        aria-modal="false"
         aria-labelledby={titleId}
-        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.header}>
@@ -160,7 +123,7 @@ function DetailRow({
   return (
     <div className={styles.row}>
       <span className={styles.rowLabel}>{label}</span>
-      <span className={styles.rowValue}>
+      <span className={styles.rowValue} title={value}>
         {dateTime && value ? <time dateTime={dateTime}>{value}</time> : value}
       </span>
     </div>
