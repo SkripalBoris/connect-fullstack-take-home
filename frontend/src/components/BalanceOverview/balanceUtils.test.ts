@@ -96,9 +96,16 @@ describe('getDateGroupTotal', () => {
     ).toBe(-35.7);
   });
 
-  // Known-buggy area (PAYIN sign inversion); phase fix pending. Current behaviour is a bug,
-  // so it is documented here via todo and NOT asserted (not locked in).
-  it.todo('treats a paid invoice as negative balance impact (known-buggy; fix pending)');
+  // PAYIN is reconciled with the server-authoritative balanceImpact in TransactionService:
+  // a paid invoice reduces the balance, and closing balances are computed over the full
+  // filtered set server-side. This is the contract, not a page-local recomputation.
+  it('treats a paid invoice (PAYIN) as negative balance impact', () => {
+    expect(
+      getDateGroupTotal([
+        makeTransaction({ type: 'PAYIN', status: 'PAID', netAmount: 35.7 }),
+      ]),
+    ).toBe(-35.7);
+  });
 
   it('treats a completed sales order as positive balance impact', () => {
     expect(getDateGroupTotal([makeTransaction({ type: 'ORDER', status: 'COMPLETED', netAmount: 100 })])).toBe(100);
@@ -118,9 +125,39 @@ describe('computeClosingBalances', () => {
     expect(balances.get('2026-12-06')).toBe(70);
   });
 
-  // computeClosingBalances is response-scoped (page-local) today — known issue; phase 3 will
-  // define the intended multi-page contract. Not asserting current behaviour here.
-  it.todo('computeClosingBalances page-local behaviour (known issue; phase 3 sets intended contract)');
+  // computeClosingBalances only has a defined meaning for a complete filtered set: every
+  // transaction affecting the balance is present. It is not a page-local closing balance and
+  // must not be used for partial pages (the app uses getClosingBalancesByDate there). These
+  // tests cover the complete-set contract only; they do not pin page-local behaviour.
+  it('computes per-day closing balances over a complete filtered set', () => {
+    const grouped = new Map<string, TransactionEntry[]>([
+      ['2026-12-06', [
+        makeTransaction({ id: 'tx-4', type: 'PAYOUT', status: 'COMPLETED', netAmount: 30 }),
+        makeTransaction({ id: 'tx-3', type: 'ORDER', status: 'COMPLETED', netAmount: 100 }),
+      ]],
+      ['2026-12-05', [
+        makeTransaction({ id: 'tx-2', type: 'PAYIN', status: 'PAID', netAmount: 20 }),
+        makeTransaction({ id: 'tx-1', type: 'ORDER', status: 'COMPLETED', netAmount: 50 }),
+      ]],
+    ]);
+
+    const balances = computeClosingBalances(grouped);
+
+    expect(balances.get('2026-12-05')).toBe(30);
+    expect(balances.get('2026-12-06')).toBe(100);
+  });
+
+  it('includes the Unknown date bucket in the accumulated running total', () => {
+    const grouped = new Map<string, TransactionEntry[]>([
+      ['2026-12-06', [makeTransaction({ id: 'tx-2', type: 'ORDER', netAmount: 10 })]],
+      [UNKNOWN_DATE_KEY, [makeTransaction({ id: 'tx-1', fulfilmentDate: null, type: 'ORDER', netAmount: 5 })]],
+    ]);
+
+    const balances = computeClosingBalances(grouped);
+
+    expect(balances.get(UNKNOWN_DATE_KEY)).toBe(5);
+    expect(balances.get('2026-12-06')).toBe(15);
+  });
 });
 
 describe('getClosingBalancesByDate', () => {
@@ -156,6 +193,21 @@ describe('getClosingBalancesByDate', () => {
 
     expect(balances.size).toBe(1);
     expect(balances.get('2026-12-06')).toBe(70);
+  });
+
+  it('uses the full filtered set server balance, never a page-local net amount', () => {
+    const grouped = new Map<string, TransactionEntry[]>([
+      ['2026-12-06', [
+        makeTransaction({ id: 'tx-3', netAmount: 10, closingBalance: 70 }),
+        makeTransaction({ id: 'tx-2', netAmount: 500, closingBalance: 60 }),
+      ]],
+      ['2026-12-05', [makeTransaction({ id: 'tx-1', netAmount: 100, closingBalance: 50 })]],
+    ]);
+
+    expect(Array.from(getClosingBalancesByDate(grouped).entries())).toEqual([
+      ['2026-12-06', 70],
+      ['2026-12-05', 50],
+    ]);
   });
 
   it('maps the Unknown date bucket to its server-provided closing balance', () => {

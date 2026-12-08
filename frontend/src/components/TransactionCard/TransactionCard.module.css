@@ -26,6 +26,10 @@
   outline-offset: -2px;
 }
 
+.card:hover {
+  background: var(--color-surface-muted);
+}
+
 .icon {
   width: 40px;
   height: 40px;
@@ -65,6 +69,7 @@
   align-items: flex-end;
   gap: var(--spacing-xs);
   flex-shrink: 0;
+  align-self: flex-start;
 }
 
 .amount {
@@ -88,6 +93,7 @@
 .completed {
   background: var(--color-badge-completed);
   color: var(--color-badge-completed-text);
+  align-self: flex-start;
 }
 
 .cancelled {
