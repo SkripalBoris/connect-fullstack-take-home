@@ -10,22 +10,7 @@ import {
   UNKNOWN_DATE_KEY,
 } from './balanceUtils';
 import type { TransactionEntry } from '../../types/transaction';
-
-function makeTransaction(overrides: Partial<TransactionEntry> = {}): TransactionEntry {
-  return {
-    id: 'tx-1',
-    type: 'ORDER',
-    referenceId: 'ref-1',
-    description: 'Test transaction',
-    amount: 100,
-    netAmount: 100,
-    feeAmount: 0,
-    status: 'COMPLETED',
-    fulfilmentDate: '2026-12-06',
-    closingBalance: 0,
-    ...overrides,
-  };
-}
+import { makeTransaction } from '../../test/mock-factories/transaction-mock-factory';
 
 describe('getBalanceFilterItems', () => {
   it('returns the five supported filters with labels', () => {
