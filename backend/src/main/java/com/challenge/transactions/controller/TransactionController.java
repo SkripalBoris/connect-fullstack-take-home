@@ -19,6 +19,9 @@ import com.challenge.transactions.service.TransactionService;
 @RequestMapping("/api/suppliers/{supplierId}/transactions")
 public class TransactionController {
 
+    /** Default result count when the client omits `size`. */
+    private static final String DEFAULT_SIZE = "10";
+
     private final TransactionService transactionService;
 
     public TransactionController(TransactionService transactionService) {
@@ -32,11 +35,18 @@ public class TransactionController {
             @RequestParam(required = false) TransactionStatus status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-            @RequestParam(defaultValue = "0") int page) {
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) String size) {
 
-        // size is server-fixed (TransactionService.PAGE_SIZE); client `size` is intentionally not bound.
+        // Absent `size` defaults to "10"; an empty/explicit `size` is passed through so the
+        // service can reject unsupported values (400 via GlobalExceptionHandler).
+        String resolvedSize = (size == null) ? DEFAULT_SIZE : size;
+
+        // `size` ("10", "20", "all") is validated by the service; invalid values surface as 400
+        // via GlobalExceptionHandler. Page metadata (`size`, `totalElements`, `totalPages`)
+        // reflects the selected result count.
         TransactionListResponse response = transactionService.listTransactions(
-                supplierId, type, status, fromDate, toDate, page);
+                supplierId, type, status, fromDate, toDate, page, resolvedSize);
 
         return ResponseEntity.ok(response);
     }

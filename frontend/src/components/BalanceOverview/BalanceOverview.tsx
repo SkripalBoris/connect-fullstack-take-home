@@ -1,33 +1,59 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TransactionEntry, TransactionFilter } from '../../types/transaction';
+import type { TransactionEntry, TransactionFilter, TransactionResultCount } from '../../types/transaction';
 import { useTransactions } from '../../hooks/useTransactions';
 import { TRANSACTIONS_PAGE_SIZE } from '../../api/transactions';
 import { FilterTabs } from '../FilterTabs/FilterTabs';
 import { TransactionsList } from '../TransactionsList/TransactionsList';
+import { TransactionCardSkeleton } from '../TransactionCard/TransactionCardSkeleton';
 import { TransactionDetails } from '../TransactionDetails/TransactionDetails';
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle';
 import { ErrorBoundary } from './ErrorBoundary';
+import { getPaginationWindow } from './pagination';
 import styles from './BalanceOverview.module.css';
 
 type BalanceOverviewProps = {
   supplierId: number;
 };
 
+const SKELETON_DELAY_MS = 500;
+
 export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   const [filter, setFilter] = useState<TransactionFilter>('all');
   const [page, setPage] = useState(0);
+  const [resultCount, setResultCount] = useState<TransactionResultCount>(10);
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
+  const [showSlowFetching, setShowSlowFetching] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
 
-  const { data, isLoading, isFetching, isError, refetch } = useTransactions(
+  const { data, isLoading, isFetching, isPlaceholderData, isError, refetch } = useTransactions(
     supplierId,
     filter,
     page,
+    resultCount,
   );
 
   // Never coerce missing data into an empty list: "no data" is not "no transactions".
   const transactions = data?.transactions;
+  const isBusy = isLoading || isFetching;
+  const isFetchingUncached = isFetching && !isLoading && isPlaceholderData && !isError;
+
+  // Only show skeletons for slow, uncached background fetches: cached data
+  // stays on screen while it revalidates. Initial loading shows skeletons
+  // immediately.
+  useEffect(() => {
+    if (!isFetchingUncached) {
+      setShowSlowFetching(false);
+      return;
+    }
+    const timeout = setTimeout(() => setShowSlowFetching(true), SKELETON_DELAY_MS);
+    return () => {
+      clearTimeout(timeout);
+      setShowSlowFetching(false);
+    };
+  }, [isFetchingUncached]);
+
+  const showSkeleton = !isError && (isLoading || showSlowFetching);
 
   const selectedTransaction = useMemo(
     () =>
@@ -47,6 +73,16 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     setFilter(nextFilter);
     setPage(0);
   }, []);
+
+  const handleResultCountChange = useCallback(
+    (event: React.ChangeEvent<HTMLSelectElement>) => {
+      const value = event.target.value;
+      const nextCount: TransactionResultCount = value === '20' ? 20 : value === 'all' ? 'all' : 10;
+      setResultCount(nextCount);
+      setPage(0);
+    },
+    [],
+  );
 
   const goToPage = useCallback((nextPage: number) => {
     pendingFocusRef.current = true;
@@ -109,9 +145,9 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     liveMessage = `Page ${currentPage + 1} of ${totalPages}. Showing ${from} to ${to} of ${totalElements} transactions.`;
   }
 
-  const pageNumbers = useMemo(
-    () => Array.from({ length: Math.max(0, totalPages) }, (_, index) => index),
-    [totalPages],
+  const paginationWindow = useMemo(
+    () => getPaginationWindow(page, totalPages),
+    [page, totalPages],
   );
 
   return (
@@ -124,6 +160,23 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
 
         <FilterTabs activeFilter={filter} onFilterChange={handleFilterChange} />
 
+        <div className={styles.resultCount}>
+          <label className={styles.resultCountLabel} htmlFor="transaction-result-count">
+            Number of results
+          </label>
+          <select
+            id="transaction-result-count"
+            className={styles.resultCountSelect}
+            value={String(resultCount)}
+            onChange={handleResultCountChange}
+            aria-label="Number of results"
+          >
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="all">all</option>
+          </select>
+        </div>
+
         <div
           ref={resultsRef}
           className={styles.results}
@@ -133,9 +186,9 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
           tabIndex={-1}
         >
           <ErrorBoundary onRetry={handleRetry}>
-            {isLoading && <div className={styles.state}>Loading transactions...</div>}
+            {showSkeleton && <TransactionCardSkeleton count={3} />}
 
-            {!isLoading && isError && (
+            {!isBusy && isError && (
               <div className={styles.state}>
                 <p>Failed to load transactions.</p>
                 <button
@@ -148,11 +201,11 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
               </div>
             )}
 
-            {!isLoading && !isError && transactions && transactions.length === 0 && (
+            {!showSkeleton && !isError && transactions?.length === 0 && (
               <div className={styles.state}>No transactions found.</div>
             )}
 
-            {!isLoading && !isError && transactions && transactions.length > 0 && (
+            {!showSkeleton && !isError && transactions && transactions.length > 0 && (
               <TransactionsList
                 transactions={transactions}
                 onTransactionClick={handleTransactionClick}
@@ -177,21 +230,31 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
             >
               &lsaquo;
             </button>
-            {pageNumbers.map((pageNumber) => (
-              <button
-                key={pageNumber}
-                type="button"
-                className={`${styles.pageButton} ${
-                  pageNumber === page ? styles.activePage : ''
-                }`}
-                onClick={() => goToPage(pageNumber)}
-                aria-disabled={pageNumber === page}
-                aria-current={pageNumber === page ? 'page' : undefined}
-                aria-label={`Go to page ${pageNumber + 1}`}
-              >
-                {pageNumber + 1}
-              </button>
-            ))}
+            {paginationWindow.map((item, index) =>
+              item === 'ellipsis' ? (
+                <span
+                  key={`ellipsis-${index}`}
+                  className={styles.paginationEllipsis}
+                  aria-hidden="true"
+                >
+                  &hellip;
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  className={`${styles.pageButton} ${
+                    item === page ? styles.activePage : ''
+                  }`}
+                  onClick={() => goToPage(item)}
+                  aria-disabled={item === page}
+                  aria-current={item === page ? 'page' : undefined}
+                  aria-label={`Go to page ${item + 1}`}
+                >
+                  {item + 1}
+                </button>
+              ),
+            )}
             <button
               type="button"
               className={styles.pageButton}

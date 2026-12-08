@@ -23,8 +23,20 @@ import com.challenge.transactions.repository.TransactionRepository;
 @Service
 public class TransactionService {
 
-    /** Server-fixed page size. The client must not be able to override it. */
-    private static final int PAGE_SIZE = 10;
+    /** Default result page size when the client omits `size`. */
+    private static final int DEFAULT_PAGE_SIZE = 10;
+
+    /** Secondary result page size option (`size=20`). */
+    private static final int SECONDARY_PAGE_SIZE = 20;
+
+    /**
+     * `size` value meaning "return the entire filtered set on a single page". Kept private;
+     * no external contract beyond the documented query values `10`, `20`, `all`.
+     */
+    private static final String RESULT_COUNT_ALL = "all";
+
+    /** Rejection message for unsupported `size` values. */
+    private static final String INVALID_SIZE_MESSAGE = "size must be 10, 20, or all";
 
     private final TransactionRepository repository;
 
@@ -33,9 +45,11 @@ public class TransactionService {
     }
 
     /**
-     * Returns page {@code page} (0-based) of a supplier's transactions, size fixed at
-     * {@link #PAGE_SIZE}, ordered {@code fulfilmentDate DESC, id DESC}.
+     * Returns page {@code page} (0-based) of a supplier's transactions, ordered
+     * {@code fulfilmentDate DESC, id DESC}.
      *
+     * @param size result count: {@code "10"}, {@code "20"}, or {@code "all"}; defaults to
+     *             {@code "10"} when omitted
      * @param page zero-based page number; must be {@code >= 0}
      */
     public TransactionListResponse listTransactions(
@@ -45,12 +59,49 @@ public class TransactionService {
             LocalDate fromDate,
             LocalDate toDate,
             int page) {
+        return listTransactions(supplierId, type, status, fromDate, toDate, page,
+                String.valueOf(DEFAULT_PAGE_SIZE));
+    }
+
+    /**
+     * Returns page {@code page} (0-based) of a supplier's transactions with a selectable
+     * result count.
+     *
+     * <p>Numeric sizes ({@code "10"}/{@code "20"}) use {@link PageRequest#of(int, int,
+     * org.springframework.data.domain.Sort)} and report the requested size. {@code "all"}
+     * returns the entire filtered set on one page (page is validated but ignored), reporting
+     * {@code size} as the actual content size, {@code totalPages} as 1 when non-empty and 0
+     * when empty.
+     *
+     * @param size result count: {@code "10"}, {@code "20"}, or {@code "all"}; any other value
+     *             (including blank) throws {@link IllegalArgumentException}
+     * @param page zero-based page number; must be {@code >= 0}; ignored for {@code "all"}
+     */
+    public TransactionListResponse listTransactions(
+            Long supplierId,
+            TransactionType type,
+            TransactionStatus status,
+            LocalDate fromDate,
+            LocalDate toDate,
+            int page,
+            String size) {
+
         if (page < 0) {
             throw new IllegalArgumentException("page must be >= 0");
         }
+        if (!isSupportedSize(size)) {
+            throw new IllegalArgumentException(INVALID_SIZE_MESSAGE);
+        }
 
-        Pageable pageable = PageRequest.of(page, PAGE_SIZE,
-                Sort.by("fulfilmentDate").descending().and(Sort.by("id").descending()));
+        Sort sort = Sort.by("fulfilmentDate").descending().and(Sort.by("id").descending());
+        Pageable pageable;
+        if (RESULT_COUNT_ALL.equals(size)) {
+            // One page holding the entire filtered set; `page` is validated above but ignored.
+            int matchingCount = repository.findAllMatching(supplierId, type, status, fromDate, toDate).size();
+            pageable = PageRequest.of(0, Math.max(1, matchingCount), sort);
+        } else {
+            pageable = PageRequest.of(page, Integer.parseInt(size), sort);
+        }
         Page<Transaction> pageResult = repository.findTransactions(
                 supplierId, type, status, fromDate, toDate, pageable);
 
@@ -69,12 +120,21 @@ public class TransactionService {
         Page<TransactionEntryDto> dtoPage = pageResult.map(
                 t -> TransactionEntryDto.from(t, runningBalances.get(t.getId())));
 
+        // Numeric sizes report the requested size; `all` reports the actual content size.
+        int responseSize = RESULT_COUNT_ALL.equals(size) ? dtoPage.getContent().size() : dtoPage.getSize();
+
         return new TransactionListResponse(
                 dtoPage.getContent(),
                 dtoPage.getNumber(),
-                dtoPage.getSize(),
+                responseSize,
                 dtoPage.getTotalElements(),
                 dtoPage.getTotalPages());
+    }
+
+    private static boolean isSupportedSize(String size) {
+        return String.valueOf(DEFAULT_PAGE_SIZE).equals(size)
+                || String.valueOf(SECONDARY_PAGE_SIZE).equals(size)
+                || RESULT_COUNT_ALL.equals(size);
     }
 
     /**

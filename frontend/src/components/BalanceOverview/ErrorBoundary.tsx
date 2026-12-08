@@ -18,6 +18,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    // We should use real logging system in production
     console.error('Balance overview failed to render', error, info);
   }
 
