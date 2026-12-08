@@ -1,6 +1,7 @@
 .tabs {
   display: flex;
   gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
   overflow-x: auto;
 }
 

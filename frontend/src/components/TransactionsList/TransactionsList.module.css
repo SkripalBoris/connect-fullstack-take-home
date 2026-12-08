@@ -22,7 +22,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: var(--color-bg);
+  gap: var(--spacing-sm);
+  /* Explicit per-theme token: keeps the header lighter than the page but
+     distinct from the card surface in light mode, and does not depend on
+     color-mix support. */
+  background: var(--color-surface-muted);
   border-bottom: 1px solid var(--color-border);
   padding: var(--spacing-sm);
 }
