@@ -1,7 +1,7 @@
 # Phase-5 cleanup + refactor plan
 
 **Branch:** `5-cleanup-refactor`
-**Status:** minimal shared-test-factory slice implemented; QA + reviewer verified; critic verdict `ship-with-follow-ups`; no blocking comments.
+**Status:** minimal shared-test-factory slice implemented; QA + reviewer verified; critic verdict `ship-with-follow-ups`; no blocking comments; final note: user requested no separate mock-factory test, so the shared-factory unit test was dropped.
 **Constraints:** no app-code edits by orchestrator; no test weakening; no push; no unrelated formatting.
 
 ## Implemented slice
@@ -36,9 +36,8 @@ Reviewer default-drift note, addressed in this slice with independent review evi
   explicitly where asserted; otherwise the shared defaults apply.
 
 Consequently, unasserted rendered values can differ from earlier per-file fixtures unless
-callers pass explicit overrides. The shared `makeTransaction` contract is now locked by
-`frontend/src/test/mock-factories/transaction-mock-factory.test.ts` (fresh independent objects,
-override application, overrides immutability, shared-default stability).
+callers pass explicit overrides. Shared `makeTransaction` remains the single test-local
+transaction fixture.
 
 Reviewer suggestion addressed; independent review evidence recorded. Critic verdict:
 `ship-with-follow-ups`; no blocking comments.
