@@ -8,6 +8,7 @@ import { TransactionCardSkeleton } from '../TransactionCard/TransactionCardSkele
 import { TransactionDetails } from '../TransactionDetails/TransactionDetails';
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle';
 import { ErrorBoundary } from './ErrorBoundary';
+import { getPaginationWindow } from './pagination';
 import styles from './BalanceOverview.module.css';
 
 type BalanceOverviewProps = {
@@ -25,7 +26,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   const resultsRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
 
-  const { data, isLoading, isFetching, isError, refetch } = useTransactions(
+  const { data, isLoading, isFetching, isPlaceholderData, isError, refetch } = useTransactions(
     supplierId,
     filter,
     page,
@@ -35,12 +36,13 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
   // Never coerce missing data into an empty list: "no data" is not "no transactions".
   const transactions = data?.transactions;
   const isBusy = isLoading || isFetching;
+  const isFetchingUncached = isFetching && !isLoading && isPlaceholderData && !isError;
 
-  // Only show skeletons for slow background fetches. Fast ones keep the
-  // previous data on screen and switch directly to the new state, avoiding a
-  // skeleton flash. Initial loading shows skeletons immediately.
+  // Only show skeletons for slow, uncached background fetches: cached data
+  // stays on screen while it revalidates. Initial loading shows skeletons
+  // immediately.
   useEffect(() => {
-    if (!isFetching || isLoading) {
+    if (!isFetchingUncached) {
       setShowSlowFetching(false);
       return;
     }
@@ -49,7 +51,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
       clearTimeout(timeout);
       setShowSlowFetching(false);
     };
-  }, [isFetching, isLoading]);
+  }, [isFetchingUncached]);
 
   const showSkeleton = !isError && (isLoading || showSlowFetching);
 
@@ -143,9 +145,9 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     liveMessage = `Page ${currentPage + 1} of ${totalPages}. Showing ${from} to ${to} of ${totalElements} transactions.`;
   }
 
-  const pageNumbers = useMemo(
-    () => Array.from({ length: Math.max(0, totalPages) }, (_, index) => index),
-    [totalPages],
+  const paginationWindow = useMemo(
+    () => getPaginationWindow(page, totalPages),
+    [page, totalPages],
   );
 
   return (
@@ -199,7 +201,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
               </div>
             )}
 
-            {!isBusy && !isError && transactions && transactions.length === 0 && (
+            {!showSkeleton && !isError && transactions?.length === 0 && (
               <div className={styles.state}>No transactions found.</div>
             )}
 
@@ -228,21 +230,31 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
             >
               &lsaquo;
             </button>
-            {pageNumbers.map((pageNumber) => (
-              <button
-                key={pageNumber}
-                type="button"
-                className={`${styles.pageButton} ${
-                  pageNumber === page ? styles.activePage : ''
-                }`}
-                onClick={() => goToPage(pageNumber)}
-                aria-disabled={pageNumber === page}
-                aria-current={pageNumber === page ? 'page' : undefined}
-                aria-label={`Go to page ${pageNumber + 1}`}
-              >
-                {pageNumber + 1}
-              </button>
-            ))}
+            {paginationWindow.map((item, index) =>
+              item === 'ellipsis' ? (
+                <span
+                  key={`ellipsis-${index}`}
+                  className={styles.paginationEllipsis}
+                  aria-hidden="true"
+                >
+                  &hellip;
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  className={`${styles.pageButton} ${
+                    item === page ? styles.activePage : ''
+                  }`}
+                  onClick={() => goToPage(item)}
+                  aria-disabled={item === page}
+                  aria-current={item === page ? 'page' : undefined}
+                  aria-label={`Go to page ${item + 1}`}
+                >
+                  {item + 1}
+                </button>
+              ),
+            )}
             <button
               type="button"
               className={styles.pageButton}

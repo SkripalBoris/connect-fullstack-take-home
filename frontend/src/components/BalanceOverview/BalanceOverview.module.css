@@ -151,6 +151,17 @@
   cursor: pointer;
 }
 
+.paginationEllipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  user-select: none;
+}
+
 .pageButton:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;

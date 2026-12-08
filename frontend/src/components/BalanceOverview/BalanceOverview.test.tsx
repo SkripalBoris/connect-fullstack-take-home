@@ -31,6 +31,7 @@ type UseTransactionsState = {
   data?: TransactionListResponse;
   isLoading?: boolean;
   isFetching?: boolean;
+  isPlaceholderData?: boolean;
   isError?: boolean;
   refetch?: () => void;
 };
@@ -46,6 +47,7 @@ beforeEach(() => {
         data: useTransactionsState.data,
         isLoading: useTransactionsState.isLoading ?? false,
         isFetching: useTransactionsState.isFetching ?? false,
+        isPlaceholderData: useTransactionsState.isPlaceholderData ?? false,
         isError: useTransactionsState.isError ?? false,
         refetch: useTransactionsState.refetch ?? vi.fn(),
       }) as unknown as ReturnType<typeof useTransactions>,
@@ -114,6 +116,24 @@ describe('BalanceOverview', () => {
     expect(getButtonByName('Go to page 2')).toBeTruthy();
     expect(getButtonByName('Go to page 3')).toBeTruthy();
     expect(mockedUseTransactions).toHaveBeenCalledWith(1001, 'all', 0, 10);
+  });
+
+  it('windows large page counts while keeping the first and last page reachable', () => {
+    useTransactionsState = {
+      data: okResponse({
+        transactions: [makeTransaction({ id: 'tx-1' })],
+        totalElements: 1000,
+        totalPages: 100,
+      }),
+    };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    expect(getButtonByName('Go to page 1')).toBeTruthy();
+    expect(getButtonByName('Go to page 5')).toBeTruthy();
+    expect(getButtonByName('Go to page 100')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Go to page 6' })).toBeNull();
+    expect(screen.getByText('…')).toBeTruthy();
   });
 
   it('disables previous on the first page, marks the current page aria-disabled, and keeps next enabled', () => {
@@ -307,6 +327,7 @@ describe('BalanceOverview', () => {
         totalPages: 3,
       }),
       isFetching: true,
+      isPlaceholderData: true,
     };
 
     render(<BalanceOverview supplierId={1001} />);
@@ -336,6 +357,7 @@ describe('BalanceOverview', () => {
         totalPages: 3,
       }),
       isFetching: true,
+      isPlaceholderData: true,
     };
 
     const { rerender } = render(<BalanceOverview supplierId={1001} />);
@@ -381,6 +403,7 @@ describe('BalanceOverview', () => {
         totalPages: 3,
       }),
       isFetching: true,
+      isPlaceholderData: true,
     };
 
     render(<BalanceOverview supplierId={1001} />);
@@ -410,6 +433,7 @@ describe('BalanceOverview', () => {
         totalPages: 3,
       }),
       isFetching: true,
+      isPlaceholderData: true,
     };
 
     const { rerender } = render(<BalanceOverview supplierId={1001} />);
@@ -442,7 +466,7 @@ describe('BalanceOverview', () => {
 
   it('does not show skeletons after the delay when the request has failed', () => {
     vi.useFakeTimers();
-    useTransactionsState = { isError: true, isFetching: true };
+    useTransactionsState = { isError: true, isFetching: true, isPlaceholderData: true };
 
     render(<BalanceOverview supplierId={1001} />);
 
@@ -451,6 +475,46 @@ describe('BalanceOverview', () => {
     });
 
     expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+  });
+
+  it('keeps cached data without skeletons while a cached query refetches', () => {
+    vi.useFakeTimers();
+    useTransactionsState = {
+      data: okResponse({
+        transactions: [makeTransaction({ id: 'tx-cached', reference: 'REF-CACHED' })],
+        totalElements: 25,
+        totalPages: 3,
+      }),
+      isFetching: true,
+      isPlaceholderData: false,
+    };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+    expect(screen.getByText('REF-CACHED')).toBeTruthy();
+  });
+
+  it('keeps the cached empty state without skeletons while a cached query refetches', () => {
+    vi.useFakeTimers();
+    useTransactionsState = {
+      data: okResponse(),
+      isFetching: true,
+      isPlaceholderData: false,
+    };
+
+    render(<BalanceOverview supplierId={1001} />);
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(screen.queryAllByTestId('transaction-skeleton')).toHaveLength(0);
+    expect(screen.getByText('No transactions found.')).toBeTruthy();
   });
 
   it('renders 3 decorative skeleton cards during loading and announces loading', () => {

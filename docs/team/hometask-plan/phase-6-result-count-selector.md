@@ -7,7 +7,7 @@
 ## Additional requested scope
 
 - **Number-of-results control:** `Number of results`; values **10**, **20**, **all**; default **10**; aligned right; slightly reduced label + control size; responsive/focus preserved.
-- **Initial + slow pagination loading:** replace plain loading text with **3 decorative skeleton transaction cards**. Initial `isLoading` shows immediately. Non-initial `isFetching` shows skeletons only after **500ms** without response; faster responses switch directly between current + returned states. Hide previous results only while skeleton is shown. Card-like icon/content/amount/badge placeholders; `aria-hidden`; no shimmer under `prefers-reduced-motion`; keep `aria-busy`, existing sr-only `aria-live`; no skeleton announcements; no change to empty/error/data states when idle. No pagination-window limiter.
+- **Initial + slow pagination loading:** replace plain loading text with **3 decorative skeleton transaction cards**. Initial `isLoading` shows immediately. Non-initial `isFetching` shows skeletons only after **500ms** without response; faster responses switch directly between current + returned states. Hide previous results only while skeleton is shown. Card-like icon/content/amount/badge placeholders; `aria-hidden`; no shimmer under `prefers-reduced-motion`; keep `aria-busy`, existing sr-only `aria-live`; no skeleton announcements; no change to empty/error/data states when idle.
 
 ## Current state
 
@@ -47,6 +47,13 @@
 - Backend worker: `backend/src/main/java/com/challenge/transactions/controller/TransactionController.java`, `service/TransactionService.java`, `dto/TransactionListResponse.java`, `repository/TransactionRepository.java` (comment-only if touched); backend tests. No shared app file edits by orchestrator.
 - Docs: this plan.
 
+## Cache + pagination
+
+- React Query `staleTime` **5 minutes**; `gcTime` **30 minutes**; `keepPreviousData`; `refetchOnWindowFocus=false`.
+- Cached query key responses render without skeleton (`isPlaceholderData=false`); cached pages need no new loader.
+- Separate `transactions-total` key per supplier/filter. When returned `totalElements` differs from previous total, `removeQueries` drops other cached transaction pages; current query remains; `setQueryData` stores new total.
+- Pagination page numbers: **max 5 + first + last**, `'ellipsis'`, sliding current window, no duplicates, `aria-hidden` ellipses, explicit page buttons + `aria-current`, no infinite scroll. No other pagination changes.
+
 ## Tests
 
 - Frontend selector visible below filters; options `10`, `20`, `all`; `10` default; choose `20` / `all`; page reset; filter + result-count reset; `size` query key + URL; default `10`; no test weakening.
@@ -66,7 +73,7 @@ No browser / screen-reader / axe claims unless separately run. Build uses existi
 
 ### Actual verification
 
-- Frontend: **15 test files / 128 tests passed**; `npm run build`.
+- Frontend: **16 test files / 145 tests passed**; `npm run build`.
 - Backend: **47 tests passed**.
 - `git diff --check`.
 - No test cases/assertions removed or weakened; additive tests + call-shape updates for `size`.
