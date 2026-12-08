@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type TransactionEntry,
-  type TransactionFilter,
-  type TransactionFilters,
 } from '../../types/transaction';
 import { useTransactions } from '../../hooks/useTransactions';
+import { useSharedTransactionView } from '../../hooks/useSharedTransactionView';
 import { FilterTabs } from '../FilterTabs/FilterTabs';
 import { TransactionsList } from '../TransactionsList/TransactionsList';
 import { TransactionCardSkeleton } from '../TransactionCardSkeleton/TransactionCardSkeleton';
@@ -14,8 +13,6 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { Pagination } from '../Pagination/Pagination';
 import { TransactionFiltersDrawer } from '../TransactionFiltersDrawer/TransactionFiltersDrawer';
 import { useLiveMessage } from './hooks/useLiveMessage';
-import { EMPTY_DATE_RANGE } from '../../utils/dateRange';
-import type { DateRange } from 'react-day-picker';
 import styles from './BalanceOverview.module.css';
 
 type BalanceOverviewProps = {
@@ -25,14 +22,17 @@ type BalanceOverviewProps = {
 const SKELETON_DELAY_MS = 500;
 
 export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
-  const [filter, setFilter] = useState<TransactionFilter>('all');
-  const [dateRange, setDateRange] = useState<DateRange>(EMPTY_DATE_RANGE);
-  const [filters, setFilters] = useState<TransactionFilters>({
-    statuses: [],
-    customerTypes: [],
-  });
-  const [page, setPage] = useState(0);
-  const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
+  const {
+    filter,
+    dateRange,
+    filters,
+    page,
+    setFilter,
+    setDateRange,
+    setFilters,
+    setPage,
+  } = useSharedTransactionView();
+  const [selectedTransaction, setSelectedTransaction] = useState<TransactionEntry | null>(null);
   const [showSlowFetching, setShowSlowFetching] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
@@ -67,14 +67,6 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
 
   const showSkeleton = !isError && (isLoading || showSlowFetching);
 
-  const selectedTransaction = useMemo(
-    () =>
-      transactions && selectedTransactionId
-        ? (transactions.find((tx) => tx.id === selectedTransactionId) ?? null)
-        : null,
-    [transactions, selectedTransactionId],
-  );
-
   useEffect(() => {
     if (!pendingFocusRef.current) return;
     const pageDataIsReady = !isPlaceholderData && data?.page === page;
@@ -86,42 +78,27 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     resultsRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   }, [data, isError, isFetching, isPlaceholderData, page]);
 
-  const handleFilterChange = useCallback((nextFilter: TransactionFilter) => {
-    setFilter(nextFilter);
-    setPage(0);
-  }, []);
-
-  const handleDateRangeChange = useCallback((nextDateRange: DateRange) => {
-    setDateRange(nextDateRange);
-    setPage(0);
-  }, []);
-
-  const handleFiltersApply = useCallback((nextFilters: TransactionFilters) => {
-    setFilters(nextFilters);
-    setPage(0);
-  }, []);
-
   const goToPage = useCallback((nextPage: number) => {
     pendingFocusRef.current = true;
     setPage(nextPage);
-  }, []);
+  }, [setPage]);
 
   const goToPreviousPage = useCallback(() => {
     pendingFocusRef.current = true;
-    setPage((current) => Math.max(0, current - 1));
-  }, []);
+    setPage(Math.max(0, page - 1));
+  }, [page, setPage]);
 
   const goToNextPage = useCallback(() => {
     pendingFocusRef.current = true;
-    setPage((current) => current + 1);
-  }, []);
+    setPage(page + 1);
+  }, [page, setPage]);
 
   const handleTransactionClick = useCallback((tx: TransactionEntry) => {
-    setSelectedTransactionId(tx.id);
+    setSelectedTransaction(tx);
   }, []);
 
   const handleCloseDetails = useCallback(() => {
-    setSelectedTransactionId(null);
+    setSelectedTransaction(null);
   }, []);
 
   const handleRetry = useCallback(() => {
@@ -143,7 +120,7 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
     if (data && totalPages > 0 && page >= totalPages) {
       setPage(totalPages - 1);
     }
-  }, [data, page, totalPages]);
+  }, [data, page, totalPages, setPage]);
 
   const liveMessage = useLiveMessage({
     isLoading,
@@ -163,12 +140,12 @@ export function BalanceOverview({ supplierId }: BalanceOverviewProps) {
         <div className={styles.header}>
           <h1 className={styles.heading}>Balance Overview</h1>
           <div className={styles.headerActions}>
-            <DateRangePicker value={dateRange} onChange={handleDateRangeChange} />
-            <TransactionFiltersDrawer filters={filters} onApply={handleFiltersApply} />
+            <DateRangePicker value={dateRange} onChange={setDateRange} />
+            <TransactionFiltersDrawer filters={filters} onApply={setFilters} />
           </div>
         </div>
 
-        <FilterTabs activeFilter={filter} onFilterChange={handleFilterChange} />
+        <FilterTabs activeFilter={filter} onFilterChange={setFilter} />
 
         <div
           ref={resultsRef}
