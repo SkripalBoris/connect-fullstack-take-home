@@ -1,6 +1,9 @@
 import type { TransactionEntry } from '../../types/transaction';
 import { formatCurrency } from '../BalanceOverview/balanceUtils';
 import { getTransactionDisplay, getStatusLabel, getStatusClass } from '../TransactionCard/transactionCardUtils';
+import { DetailRow } from './DetailRow';
+import { formatCommissionPercent } from './utils/formatCommissionPercent';
+import { formatPaymentMethod } from './utils/formatPaymentMethod';
 import styles from './TransactionDetails.module.css';
 import { useEffect, useId, useRef } from 'react';
 
@@ -109,33 +112,4 @@ export function TransactionDetails({ transaction, onClose }: TransactionDetailsP
       </div>
     </div>
   );
-}
-
-function DetailRow({
-  label,
-  value,
-  dateTime,
-}: {
-  label: string;
-  value: string;
-  dateTime?: string;
-}) {
-  return (
-    <div className={styles.row}>
-      <span className={styles.rowLabel}>{label}</span>
-      <span className={styles.rowValue} title={value}>
-        {dateTime && value ? <time dateTime={dateTime}>{value}</time> : value}
-      </span>
-    </div>
-  );
-}
-
-function formatPaymentMethod(method: string): string {
-  return method.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function formatCommissionPercent(fee: number, gross: number): string {
-  if (gross === 0) return '0%';
-  const pct = (fee / gross) * 100;
-  return `${pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(1)}%`;
 }
